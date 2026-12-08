@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SheetScribe: Snapshots and colour-coded comparisons of your sheets: see what changed</title>
+<meta name="description" content="Save named snapshots of a sheet or range, compare them with each other or the current data, restore an earlier version, and prune old ones automatically.">
+<link rel="icon" href="assets/icon-128.png">
+<style>:root{--accent:hsl(258 65% 42%);--bg:#ffffff;--fg:#1d2330;--muted:#5b6475;--card:#f5f7fa;--line:#e3e7ee;--code:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#11141a;--fg:#e8ebf1;--muted:#a3abba;--card:#1a1f28;--line:#2a313d;--code:#232a35}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif}
+a{color:var(--accent)}@media (prefers-color-scheme:dark){a{color:color-mix(in srgb,var(--accent) 55%,#fff)}}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header.top{border-bottom:1px solid var(--line)}header.top .wrap{display:flex;align-items:center;gap:12px;height:60px}
+header.top a.home{display:flex;align-items:center;gap:10px;color:var(--fg);text-decoration:none;font-weight:600}
+header.top nav{margin-left:auto;display:flex;gap:18px;font-size:15px}header.top nav a{color:var(--muted);text-decoration:none}
+.hero{display:grid;grid-template-columns:1fr;gap:28px;padding:48px 0 24px}
+@media(min-width:820px){.hero{grid-template-columns:1.05fr .95fr;align-items:center}}
+.hero h1{font-size:clamp(30px,5vw,44px);line-height:1.15;margin:12px 0}.hero p.lead{font-size:19px;color:var(--muted);margin:0 0 22px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--fg);background:var(--card)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn[aria-disabled=true]{opacity:.7;cursor:default}
+.shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}.shot img{display:block;width:100%;height:auto}
+section{padding:28px 0;border-top:1px solid var(--line)}section h2{font-size:24px;margin:0 0 14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+ol.steps{padding-left:22px}ol.steps li{margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+code{background:var(--code);padding:2px 6px;border-radius:6px;font-size:.85em;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;padding:26px 0 40px}
+.legal h1{font-size:34px;margin:36px 0 6px}.legal h2{font-size:21px;margin-top:30px}.legal p.meta{color:var(--muted)}
+.cat{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:8px 0 40px}
+.cat a.item{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);text-decoration:none}
+.cat a.item:hover{border-color:var(--accent)}.cat .item p{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--code);color:var(--muted)}</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="home" href="./"><img src="assets/icon-128.png" width="32" height="32" alt="">SheetScribe</a>
+<nav><a href="./#features">Features</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/Primus-Izzy/SheetScribe">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<div class="hero">
+  <div>
+    <img src="assets/icon-128.png" width="72" height="72" alt="">
+    <h1>SheetScribe</h1>
+    <p class="lead">Snapshots and colour-coded comparisons of your sheets: see what changed</p>
+    <div class="btns"><span class="btn primary" aria-disabled="true">Google Workspace Marketplace: coming soon</span><a class="btn" href="https://github.com/Primus-Izzy/SheetScribe">View source on GitHub</a></div>
+  </div>
+  <div class="shot"><img src="assets/screenshot-1.png" width="1280" height="800" alt="SheetScribe sidebar in a spreadsheet"></div>
+</div>
+<section><p>SheetScribe saves named snapshots of a sheet or a range in your spreadsheet, so you can see later exactly what changed. Snapshots keep values exactly as they were, including text that looks like numbers, dates and checkboxes, and can include formatting.</p><p>Compare a snapshot with the current data, or two snapshots with each other. SheetScribe aligns rows by their content, so an inserted row shows up as one added row instead of shifting everything below it, or by a key column such as an ID, so sorting is not mistaken for a change. Columns are matched by their header names, and inserted or deleted columns are reported separately.</p><p>The result is a comparison sheet with a summary, a change column and colours: green for added rows, red for removed rows and yellow for changed cells, each showing the old and the new value. The sidebar lists the first changes, and you can save the comparison as a PDF or CSV file in your Google Drive.</p><p>You can also restore a snapshot into the sheet and range it came from (the sidebar asks first and a safety snapshot of the current contents is saved), and list only the cells that differ.</p><p>Snapshots can also be taken automatically every hour, day, week or month at a time in the spreadsheet&#39;s time zone, keeping only the latest ones. Clean-up actions and an optional retention policy (keep the latest N, delete anything older than N days) remove old snapshots and comparison sheets.</p><p>SheetScribe runs entirely inside your Google account. Snapshots are stored in hidden sheets of the same spreadsheet, and files are only saved to your Drive when you ask for an export.</p></section>
+<section id="features"><h2>Features</h2><div class="grid"><div class="card">Named snapshots of a whole sheet or a range, with description and tags</div><div class="card">Values stored exactly, optionally with formatting, in hidden protected sheets</div><div class="card">Compare a snapshot with the current data or with another snapshot</div><div class="card">Rows aligned by content like a text diff, or matched by a key column</div><div class="card">Columns matched by header name; added and removed columns reported</div><div class="card">Colour-coded comparison sheet with old → new values and a change column</div><div class="card">Options: header row, case sensitivity, extra spaces, only changed rows</div><div class="card">Save comparisons as PDF or CSV in Google Drive</div><div class="card">Automatic snapshots every hour, day, week or month, keeping the latest N</div><div class="card">Quick Snapshot and snapshot list from the menu</div><div class="card">Clean up old snapshots, automatic snapshots and comparison sheets</div><div class="card">Size checks for large snapshots and the spreadsheet cell limit</div><div class="card">Settings for formatting, comparison defaults and the cleanup age</div><div class="card">Restore a snapshot into its original range, with a confirmation and a safety snapshot</div><div class="card">List only the cells that differ, with their addresses, before and after</div><div class="card">Retention policy: keep at most N snapshots and/or delete those older than N days, with preview</div><div class="card">Only sheets SheetScribe created are ever deleted or overwritten</div></div></section>
+<section id="how"><h2>How to use</h2><ol class="steps"><li>Open your spreadsheet and choose Extensions &gt; SheetScribe &gt; Open SheetScribe.</li><li>On the Snapshots tab, enter a name, choose the sheet (and optionally a range) and click Take snapshot.</li><li>After the data changes, click Compare with current on the snapshot, or pick two snapshots on the Compare tab, choose a key column if rows get sorted, and click Compare.</li><li>Read the summary and the first changes in the sidebar, open the colour-coded comparison sheet, or save it as a PDF or CSV file.</li><li>To go back to an earlier version, click Restore on a snapshot, read the range it will overwrite and confirm; a safety snapshot of the current contents is saved first. Tick List only changed cells on the Compare tab for a cell-by-cell list.</li><li>On the Schedule tab, turn on automatic snapshots, choose how often and how many to keep, and save. Optionally switch on the retention policy to prune by count or age.</li><li>Use the Clean up buttons or Extensions &gt; SheetScribe &gt; Clean Old Snapshots to remove snapshots you no longer need.</li></ol></section>
+<section id="install"><h2>Install</h2>
+<p>SheetScribe is being reviewed for the Google Workspace Marketplace. Until then you can install it from source: the <a href="https://github.com/Primus-Izzy/SheetScribe#install">README</a> explains how, with or without developer tools.</p></section>
+<section id="permissions"><h2>Permissions</h2>
+<table><thead><tr><th>Google shows</th><th>Why SheetScribe needs it</th></tr></thead><tbody>
+<tr><td>See, edit, create, and delete only the specific Google Drive files the add-on uses<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>drive.<wbr>file</code></td><td>Saves a comparison as a PDF or CSV file in the user&#39;s Google Drive when the user clicks Save; SheetScribe can only access files it created.</td></tr>
+<tr><td>Display and run third-party web content in prompts and sidebars inside Google applications<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>script.<wbr>container.<wbr>ui</code></td><td>Shows the SheetScribe sidebar, the Settings dialog and menu alerts inside Google Sheets.</td></tr>
+<tr><td>Allow the add-on to run when you are not present (triggers)<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>script.<wbr>scriptapp</code></td><td>Creates the single time-driven trigger that takes scheduled snapshots, and removes it when the schedule is turned off.</td></tr>
+<tr><td>View and manage the spreadsheet you use the add-on in<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>spreadsheets.<wbr>currentonly</code></td><td>Reads the sheets the user snapshots, stores snapshots, their list and comparison sheets in the current spreadsheet only, and writes a snapshot back into its original range when the user clicks Restore and confirms.</td></tr>
+<tr><td>See your primary Google Account email address<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>userinfo.<wbr>email</code></td><td>Records which user took each snapshot and whose account runs the automatic schedule.</td></tr>
+</tbody></table>
+<p>Read the <a href="privacy.html">privacy policy</a> for what happens to your data.</p></section>
+<section id="support"><h2>Support</h2><p>Questions, bugs and feature requests: <a href="https://github.com/Primus-Izzy/SheetScribe/issues">open an issue on GitHub</a>. Contributions are welcome.</p></section>
+</main>
+<footer><div class="wrap">
+SheetScribe is open source under the MIT License. Not affiliated with or endorsed by Google. Google Sheets and Google Workspace are trademarks of Google LLC.
+<br><a href="https://primus-izzy.github.io/">All add-ons</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of service</a> · <a href="https://github.com/Primus-Izzy/SheetScribe/issues">Support</a>
+</div></footer>
+</body>
+</html>

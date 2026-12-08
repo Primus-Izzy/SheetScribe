@@ -1,0 +1,113 @@
+{
+  "name": "SheetScribe",
+  "tagline": "Snapshots and colour-coded comparisons of your sheets: see what changed",
+  "shortDescription": "Save named snapshots of a sheet or range, compare them with each other or the current data, restore an earlier version, and prune old ones automatically.",
+  "description": "SheetScribe saves named snapshots of a sheet or a range in your spreadsheet, so you can see later exactly what changed. Snapshots keep values exactly as they were, including text that looks like numbers, dates and checkboxes, and can include formatting.\n\nCompare a snapshot with the current data, or two snapshots with each other. SheetScribe aligns rows by their content, so an inserted row shows up as one added row instead of shifting everything below it, or by a key column such as an ID, so sorting is not mistaken for a change. Columns are matched by their header names, and inserted or deleted columns are reported separately.\n\nThe result is a comparison sheet with a summary, a change column and colours: green for added rows, red for removed rows and yellow for changed cells, each showing the old and the new value. The sidebar lists the first changes, and you can save the comparison as a PDF or CSV file in your Google Drive.\n\nYou can also restore a snapshot into the sheet and range it came from (the sidebar asks first and a safety snapshot of the current contents is saved), and list only the cells that differ.\n\nSnapshots can also be taken automatically every hour, day, week or month at a time in the spreadsheet's time zone, keeping only the latest ones. Clean-up actions and an optional retention policy (keep the latest N, delete anything older than N days) remove old snapshots and comparison sheets.\n\nSheetScribe runs entirely inside your Google account. Snapshots are stored in hidden sheets of the same spreadsheet, and files are only saved to your Drive when you ask for an export.",
+  "category": "Utilities",
+  "features": [
+    "Named snapshots of a whole sheet or a range, with description and tags",
+    "Values stored exactly, optionally with formatting, in hidden protected sheets",
+    "Compare a snapshot with the current data or with another snapshot",
+    "Rows aligned by content like a text diff, or matched by a key column",
+    "Columns matched by header name; added and removed columns reported",
+    "Colour-coded comparison sheet with old → new values and a change column",
+    "Options: header row, case sensitivity, extra spaces, only changed rows",
+    "Save comparisons as PDF or CSV in Google Drive",
+    "Automatic snapshots every hour, day, week or month, keeping the latest N",
+    "Quick Snapshot and snapshot list from the menu",
+    "Clean up old snapshots, automatic snapshots and comparison sheets",
+    "Size checks for large snapshots and the spreadsheet cell limit",
+    "Settings for formatting, comparison defaults and the cleanup age",
+    "Restore a snapshot into its original range, with a confirmation and a safety snapshot",
+    "List only the cells that differ, with their addresses, before and after",
+    "Retention policy: keep at most N snapshots and/or delete those older than N days, with preview",
+    "Only sheets SheetScribe created are ever deleted or overwritten"
+  ],
+  "howToUse": [
+    "Open your spreadsheet and choose Extensions > SheetScribe > Open SheetScribe.",
+    "On the Snapshots tab, enter a name, choose the sheet (and optionally a range) and click Take snapshot.",
+    "After the data changes, click Compare with current on the snapshot, or pick two snapshots on the Compare tab, choose a key column if rows get sorted, and click Compare.",
+    "Read the summary and the first changes in the sidebar, open the colour-coded comparison sheet, or save it as a PDF or CSV file.",
+    "To go back to an earlier version, click Restore on a snapshot, read the range it will overwrite and confirm; a safety snapshot of the current contents is saved first. Tick List only changed cells on the Compare tab for a cell-by-cell list.",
+    "On the Schedule tab, turn on automatic snapshots, choose how often and how many to keep, and save. Optionally switch on the retention policy to prune by count or age.",
+    "Use the Clean up buttons or Extensions > SheetScribe > Clean Old Snapshots to remove snapshots you no longer need."
+  ],
+  "scopes": [
+    {
+      "scope": "https://www.googleapis.com/auth/drive.file",
+      "why": "Saves a comparison as a PDF or CSV file in the user's Google Drive when the user clicks Save; SheetScribe can only access files it created."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/script.container.ui",
+      "why": "Shows the SheetScribe sidebar, the Settings dialog and menu alerts inside Google Sheets."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/script.scriptapp",
+      "why": "Creates the single time-driven trigger that takes scheduled snapshots, and removes it when the schedule is turned off."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/spreadsheets.currentonly",
+      "why": "Reads the sheets the user snapshots, stores snapshots, their list and comparison sheets in the current spreadsheet only, and writes a snapshot back into its original range when the user clicks Restore and confirms."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/userinfo.email",
+      "why": "Records which user took each snapshot and whose account runs the automatic schedule."
+    }
+  ],
+  "dataUse": [
+    "SheetScribe reads only the sheets and ranges the user chooses to snapshot or compare, in the spreadsheet where it is used.",
+    "Snapshots are stored in hidden sheets of the same spreadsheet; their list (name, description, tags, source range, time and the email address of the user who took them) is stored in a hidden sheet named SheetScribe Metadata.",
+    "Comparisons are written to sheets named SheetScribe diff in the same spreadsheet. Restore writes a snapshot's values back into the range it came from, only after the user confirms. SheetScribe deletes only snapshot and comparison sheets it created.",
+    "Settings, the automatic snapshot schedule and the retention policy are stored in the spreadsheet's add-on document properties.",
+    "When the user clicks Save as PDF or Save as CSV, the comparison is saved as a file in the user's own Google Drive.",
+    "No data leaves Google: SheetScribe does not call external services and loads no external scripts, fonts or stylesheets."
+  ],
+  "externalServices": [],
+  "keywords": [
+    "snapshot",
+    "version history",
+    "compare sheets",
+    "diff",
+    "changes",
+    "audit",
+    "data comparison",
+    "backup",
+    "change tracking",
+    "spreadsheet versions",
+    "restore",
+    "retention"
+  ],
+  "screenshot": {
+    "open": "openSidebar",
+    "sheet": "Orders (example)",
+    "setup": [
+      {
+        "eval": "(function () { var ss = SpreadsheetApp.getActive(); var sheet = ss.insertSheet('Orders (example)'); sheet.getRange(1, 1, 6, 5).setValues([['Order', 'Customer', 'Amount', 'Status', 'Due'], [1001, 'Northwind (example)', 1250, 'Open', '2026-11-20'], [1002, 'Contoso (example)', 480, 'Paid', '2026-11-22'], [1003, 'Fabrikam (example)', 2100, 'Open', '2026-11-25'], [1004, 'Tailspin (example)', 315, 'Open', '2026-11-28'], [1005, 'Litware (example)', 760, 'Paid', '2026-11-30']]); ss.setActiveSelection('Orders (example)!A1'); })();"
+      },
+      {
+        "fn": "takeSnapshot",
+        "args": [
+          {
+            "name": "End of November (example)",
+            "sourceSheet": "Orders (example)",
+            "description": "Before the December review",
+            "tags": "monthly, example"
+          }
+        ]
+      },
+      {
+        "eval": "(function () { var sheet = SpreadsheetApp.getActive().getSheetByName('Orders (example)'); sheet.getRange(2, 4).setValue('Paid'); sheet.getRange(4, 3).setValue(2350); sheet.deleteRow(5); sheet.appendRow([1006, 'Adatum (example)', 990, 'Open', '2026-12-05']); SpreadsheetApp.getActive().setActiveSelection('Orders (example)!A1'); })();"
+      },
+      {
+        "fn": "takeSnapshot",
+        "args": [
+          {
+            "name": "Mid December (example)",
+            "sourceSheet": "Orders (example)",
+            "tags": "example"
+          }
+        ]
+      }
+    ]
+  }
+}

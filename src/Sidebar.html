@@ -3,8 +3,7 @@
 <head>
   <base target="_top">
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SheetScribe - Snapshot & Diff Tool</title>
+  <title>SheetScribe</title>
   <style>
     * {
       margin: 0;
@@ -20,28 +19,29 @@
       background-color: #f8f9fa;
     }
 
+    [hidden] {
+      display: none !important;
+    }
+
     .container {
-      padding: 16px;
-      max-width: 100%;
+      padding: 12px;
     }
 
     .header {
       background: linear-gradient(135deg, #4285f4 0%, #0f9d58 100%);
       color: white;
-      padding: 16px;
-      margin: -16px -16px 20px -16px;
+      padding: 12px;
+      margin: -12px -12px 12px -12px;
       text-align: center;
-      box-shadow: 0 2px 10px rgba(66, 133, 244, 0.3);
     }
 
     .header h1 {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 500;
-      margin-bottom: 4px;
     }
 
     .header p {
-      font-size: 12px;
+      font-size: 11px;
       opacity: 0.9;
     }
 
@@ -49,30 +49,27 @@
       display: flex;
       background-color: #e8f0fe;
       border-radius: 8px;
-      margin-bottom: 20px;
-      padding: 4px;
-      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding: 3px;
+      gap: 2px;
     }
 
     .tab {
       flex: 1;
-      padding: 8px 4px;
-      text-align: center;
+      padding: 7px 2px;
       background: none;
       border: none;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 500;
       color: #5f6368;
-      transition: all 0.2s ease;
-      min-width: 60px;
+      font-family: inherit;
     }
 
     .tab.active {
       background-color: #4285f4;
       color: white;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
 
     .tab:hover:not(.active) {
@@ -82,34 +79,32 @@
 
     .tab-content {
       display: none;
-      animation: fadeIn 0.3s ease;
     }
 
     .tab-content.active {
       display: block;
     }
 
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+    .panel {
+      background-color: white;
+      padding: 12px;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      margin-bottom: 12px;
+    }
+
+    .panel h4 {
+      margin-bottom: 8px;
+      color: #1a73e8;
+      font-size: 13px;
     }
 
     .form-group {
-      margin-bottom: 16px;
+      margin-bottom: 10px;
     }
 
-    .form-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .form-row .form-group {
-      flex: 1;
-      margin-bottom: 0;
-    }
-
-    label {
+    label,
+    .group-label {
       display: block;
       margin-bottom: 4px;
       font-weight: 500;
@@ -122,52 +117,75 @@
     select,
     textarea {
       width: 100%;
-      padding: 10px 12px;
+      padding: 7px 8px;
       border: 1px solid #dadce0;
       border-radius: 6px;
       font-size: 13px;
       background-color: white;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      font-family: inherit;
+    }
+
+    textarea {
+      resize: vertical;
     }
 
     input:focus,
     select:focus,
     textarea:focus {
       outline: none;
-      border-color: #4285f4;
-      box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.1);
+      border-color: #1a73e8;
+      box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.15);
     }
 
-    textarea {
-      min-height: 80px;
-      resize: vertical;
-      font-family: inherit;
+    .inline {
+      display: flex;
+      gap: 6px;
+    }
+
+    .inline input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .checks {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    label.check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: normal;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: #5f6368;
+      margin-top: 3px;
     }
 
     .btn {
-      padding: 10px 16px;
+      padding: 8px 10px;
       border: none;
       border-radius: 6px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 500;
       cursor: pointer;
-      transition: all 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      text-decoration: none;
-      min-height: 36px;
+      font-family: inherit;
+      min-height: 32px;
     }
 
     .btn-primary {
-      background-color: #4285f4;
+      background-color: #1a73e8;
       color: white;
     }
 
     .btn-primary:hover {
-      background-color: #3367d6;
-      box-shadow: 0 2px 8px rgba(66, 133, 244, 0.3);
+      background-color: #1557b0;
     }
 
     .btn-secondary {
@@ -179,31 +197,15 @@
       background-color: #e8eaed;
     }
 
-    .btn-success {
-      background-color: #0f9d58;
-      color: white;
-    }
-
-    .btn-success:hover {
-      background-color: #0d8043;
-    }
-
-    .btn-warning {
-      background-color: #ff6d01;
-      color: white;
-    }
-
-    .btn-warning:hover {
-      background-color: #ea6100;
-    }
-
     .btn-danger {
       background-color: #d93025;
       color: white;
     }
 
-    .btn-danger:hover {
-      background-color: #b52d20;
+    .btn-small {
+      font-size: 11px;
+      padding: 4px 8px;
+      min-height: 24px;
     }
 
     .btn:disabled {
@@ -214,1169 +216,971 @@
 
     .btn-group {
       display: flex;
-      gap: 8px;
-      margin-top: 16px;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap;
     }
 
     .btn-group .btn {
       flex: 1;
     }
 
-    .card {
-      background-color: white;
-      padding: 16px;
-      border-radius: 8px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-      margin-bottom: 16px;
-    }
-
-    .card h4 {
-      margin-bottom: 12px;
-      color: #4285f4;
-      font-size: 14px;
-    }
-
-    .snapshot-item {
-      background-color: white;
-      padding: 12px;
-      border-radius: 6px;
-      margin: 8px 0;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-      border-left: 3px solid #4285f4;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .snapshot-item:hover {
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-      transform: translateY(-1px);
-    }
-
-    .snapshot-item.selected {
-      border-left-color: #0f9d58;
-      background-color: #e8f5e8;
-    }
-
-    .snapshot-item.auto-generated {
-      border-left-color: #ff6d01;
-    }
-
-    .item-header {
+    .btn-column {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 4px;
-    }
-
-    .item-name {
-      font-weight: 600;
-      color: #3c4043;
-      font-size: 13px;
-    }
-
-    .item-badge {
-      font-size: 11px;
-      padding: 2px 6px;
-      border-radius: 10px;
-      font-weight: 500;
-    }
-
-    .badge-manual {
-      background-color: #e8f0fe;
-      color: #4285f4;
-    }
-
-    .badge-auto {
-      background-color: #fef7e0;
-      color: #ff6d01;
-    }
-
-    .item-details {
-      font-size: 11px;
-      color: #5f6368;
-      margin: 4px 0;
-    }
-
-    .item-actions {
-      margin-top: 8px;
-      display: flex;
-      gap: 4px;
-    }
-
-    .item-actions button {
-      font-size: 11px;
-      padding: 4px 8px;
+      flex-direction: column;
+      gap: 6px;
     }
 
     .selection-info {
       background-color: #e8f0fe;
-      padding: 8px;
-      border-radius: 4px;
-      font-size: 11px;
-      color: #4285f4;
-      margin-bottom: 12px;
-    }
-
-    .checkbox-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin: 8px 0;
-    }
-
-    .checkbox-item {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .checkbox-item input[type="checkbox"] {
-      width: auto;
-      margin: 0;
-    }
-
-    .checkbox-item label {
-      font-size: 11px;
-      margin: 0;
-      cursor: pointer;
-    }
-
-    .comparison-summary {
-      background-color: #f8f9fa;
-      padding: 12px;
+      padding: 6px 8px;
       border-radius: 6px;
-      margin: 8px 0;
-      border-left: 4px solid #0f9d58;
+      font-size: 11px;
+      color: #174ea6;
+      margin-bottom: 12px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
     }
 
-    .comparison-stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
+    .selection-info .text {
+      flex: 1;
+      word-break: break-word;
+    }
+
+    .message {
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      word-break: break-word;
+    }
+
+    .message.success {
+      background-color: #e6f4ea;
+      color: #137333;
+      border: 1px solid #ceead6;
+    }
+
+    .message.error {
+      background-color: #fce8e6;
+      color: #c5221f;
+      border: 1px solid #f6c7c3;
+    }
+
+    .message.info {
+      background-color: #e8f0fe;
+      color: #174ea6;
+      border: 1px solid #c6dafc;
+    }
+
+    .card {
+      border: 1px solid #e8eaed;
+      border-left: 3px solid #4285f4;
+      border-radius: 6px;
+      padding: 8px;
       margin-top: 8px;
+      word-break: break-word;
+    }
+
+    .card.auto {
+      border-left-color: #0f9d58;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      align-items: flex-start;
+    }
+
+    .card-title {
+      font-weight: 600;
+      color: #1a73e8;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 10px;
+      background-color: #e8f0fe;
+      color: #1a73e8;
+      white-space: nowrap;
+    }
+
+    .badge.auto {
+      background-color: #e6f4ea;
+      color: #137333;
+    }
+
+    .badge.added {
+      background-color: #d9ead3;
+      color: #274e13;
+    }
+
+    .badge.removed {
+      background-color: #f4cccc;
+      color: #660000;
+    }
+
+    .badge.modified {
+      background-color: #fff2cc;
+      color: #7f6000;
+    }
+
+    .muted {
+      color: #5f6368;
+      font-size: 11px;
+    }
+
+    .warning {
+      font-size: 11px;
+      color: #b06000;
+      background-color: #fef7e0;
+      border-radius: 4px;
+      padding: 4px 6px;
+      margin-top: 4px;
+    }
+
+    .card-actions {
+      margin-top: 6px;
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .confirm-box {
+      background-color: #fef7e0;
+      border: 1px solid #fbdaaa;
+      border-radius: 6px;
+      padding: 8px;
+      margin-top: 6px;
+      font-size: 12px;
+      width: 100%;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 8px 0;
+      text-align: center;
     }
 
     .stat {
-      text-align: center;
-      font-size: 11px;
+      background-color: #f8f9fa;
+      border-radius: 6px;
+      padding: 6px 2px;
     }
 
     .stat-value {
-      font-size: 16px;
+      font-size: 18px;
       font-weight: 600;
     }
 
     .stat-added {
-      color: #0f9d58;
+      color: #38761d;
     }
 
     .stat-removed {
-      color: #d93025;
+      color: #cc0000;
     }
 
     .stat-modified {
-      color: #ff6d01;
+      color: #b45f06;
     }
 
-    .loading {
-      text-align: center;
-      padding: 20px;
-      color: #5f6368;
+    .change {
+      border-top: 1px solid #f1f3f4;
+      padding: 6px 0;
+      word-break: break-word;
     }
 
-    .loading::after {
-      content: "";
-      display: inline-block;
-      width: 20px;
-      height: 20px;
-      border: 2px solid #f3f3f3;
-      border-top: 2px solid #4285f4;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin-left: 10px;
+    .cell-change {
+      font-size: 11px;
+      margin-top: 2px;
     }
 
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
+    .before {
+      color: #c5221f;
     }
 
-    .alert {
-      padding: 12px;
+    .after {
+      color: #137333;
+    }
+
+    .status-box {
+      background-color: #f8f9fa;
       border-radius: 6px;
-      margin-bottom: 16px;
+      padding: 8px;
+      margin-bottom: 10px;
       font-size: 12px;
     }
 
-    .alert-success {
-      background-color: #e8f5e8;
-      color: #137333;
-      border: 1px solid #c4e7c4;
+    .more summary {
+      cursor: pointer;
+      color: #1a73e8;
+      font-size: 12px;
+      margin-bottom: 6px;
     }
 
-    .alert-error {
-      background-color: #fce8e6;
-      color: #d93025;
-      border: 1px solid #f8bbb6;
-    }
-
-    .alert-info {
-      background-color: #e8f0fe;
-      color: #4285f4;
-      border: 1px solid #aecbfa;
-    }
-
-    .alert-warning {
-      background-color: #fef7e0;
-      color: #ff6d01;
-      border: 1px solid #fbdaaa;
+    .more[open] summary {
+      margin-bottom: 10px;
     }
 
     .empty-state {
       text-align: center;
-      padding: 40px 20px;
+      padding: 16px 8px;
       color: #5f6368;
     }
 
-    .empty-state-icon {
-      font-size: 48px;
-      margin-bottom: 12px;
-      opacity: 0.5;
-    }
-
-    .empty-state-text {
-      font-size: 14px;
-      margin-bottom: 8px;
-    }
-
-    .empty-state-subtext {
-      font-size: 12px;
-      opacity: 0.8;
-    }
-
-    .schedule-options {
-      display: none;
-      margin-top: 12px;
+    .loading {
+      color: #5f6368;
       padding: 12px;
-      background-color: #f8f9fa;
-      border-radius: 6px;
+      text-align: center;
     }
 
-    .schedule-options.active {
-      display: block;
-    }
-
-    @media (max-width: 420px) {
-      .tabs {
-        flex-wrap: wrap;
-      }
-      
-      .tab {
-        flex-basis: 33%;
-        font-size: 11px;
-        padding: 6px 2px;
-      }
-      
-      .form-row {
-        flex-direction: column;
-      }
-      
-      .comparison-stats {
-        grid-template-columns: 1fr;
-      }
+    a {
+      color: #1a73e8;
     }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <h1>📸 SheetScribe</h1>
-      <p>Snapshot & Version Comparison</p>
+      <h1>SheetScribe</h1>
+      <p>Snapshots and comparisons of your data</p>
     </div>
 
-    <div class="tabs">
-      <button class="tab active" onclick="switchTab('snapshot')">Snapshots</button>
-      <button class="tab" onclick="switchTab('compare')">Compare</button>
-      <button class="tab" onclick="switchTab('schedule')">Schedule</button>
+    <div class="tabs" role="tablist">
+      <button class="tab active" role="tab" data-tab="snapshots" onclick="switchTab('snapshots')">Snapshots</button>
+      <button class="tab" role="tab" data-tab="compare" onclick="switchTab('compare')">Compare</button>
+      <button class="tab" role="tab" data-tab="schedule" onclick="switchTab('schedule')">Schedule</button>
     </div>
 
-    <!-- Snapshots Tab -->
-    <div id="snapshot-tab" class="tab-content active">
-      <div id="selection-info" class="selection-info">
-        <div class="loading">Loading selection info...</div>
+    <div id="message" class="message" role="status" hidden></div>
+
+    <!-- Snapshots -->
+    <div id="snapshots-tab" class="tab-content active">
+      <div class="selection-info">
+        <span id="selection-text" class="text">Loading selection…</span>
+        <button class="btn btn-secondary btn-small" onclick="loadSelectionInfo()" title="Read the current selection again">Refresh</button>
       </div>
 
-      <div class="card">
-        <h4>Take Snapshot</h4>
-        
+      <div class="panel">
+        <h4>Take a snapshot</h4>
         <div class="form-group">
-          <label for="snapshot-name">Snapshot Name *</label>
-          <input type="text" id="snapshot-name" required placeholder="End of Q1 2024">
+          <label for="snapshot-name">Name</label>
+          <input type="text" id="snapshot-name" maxlength="100" placeholder="e.g. End of Q2">
         </div>
-
         <div class="form-group">
-          <label for="snapshot-description">Description</label>
-          <textarea id="snapshot-description" placeholder="Brief description of this snapshot..."></textarea>
+          <label for="snapshot-sheet">Sheet</label>
+          <select id="snapshot-sheet"></select>
         </div>
-
-        <div class="form-row">
+        <div class="form-group">
+          <label for="snapshot-range">Range (optional)</label>
+          <div class="inline">
+            <input type="text" id="snapshot-range" placeholder="Whole sheet">
+            <button class="btn btn-secondary btn-small" onclick="useSelection()" title="Use the selected cells">Use selection</button>
+          </div>
+          <p class="hint">Leave empty to save all the filled cells of the sheet.</p>
+        </div>
+        <details class="more">
+          <summary>More options</summary>
           <div class="form-group">
-            <label for="snapshot-sheet">Source Sheet</label>
-            <select id="snapshot-sheet">
-              <option value="">Current Sheet</option>
+            <label for="snapshot-description">Description</label>
+            <textarea id="snapshot-description" rows="2" maxlength="500" placeholder="What this version is"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="snapshot-tags">Tags</label>
+            <input type="text" id="snapshot-tags" maxlength="200" placeholder="e.g. quarterly, final">
+          </div>
+          <label class="check"><input type="checkbox" id="include-formatting" checked> Include formatting</label>
+        </details>
+        <div class="btn-group">
+          <button id="take-button" class="btn btn-primary" onclick="takeSnapshot()">Take snapshot</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="card-header">
+          <h4 id="snapshot-count">Snapshots</h4>
+          <button class="btn btn-secondary btn-small" onclick="loadSnapshots()">Refresh</button>
+        </div>
+        <div id="snapshots-list">
+          <div class="loading">Loading snapshots…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compare -->
+    <div id="compare-tab" class="tab-content">
+      <div class="panel">
+        <h4>Compare</h4>
+        <div class="form-group">
+          <label for="compare-base">Snapshot</label>
+          <select id="compare-base" onchange="loadKeyColumns()"></select>
+        </div>
+        <div class="form-group">
+          <label for="compare-other">Compare with</label>
+          <select id="compare-other"></select>
+          <p class="hint">The older version is always the base: rows only in the newer one are "added".</p>
+        </div>
+        <div class="checks form-group">
+          <label class="check"><input type="checkbox" id="opt-header" checked onchange="loadKeyColumns()"> First row is a header</label>
+          <label class="check"><input type="checkbox" id="opt-case" checked> Case sensitive</label>
+          <label class="check"><input type="checkbox" id="opt-space"> Ignore extra spaces</label>
+          <label class="check"><input type="checkbox" id="opt-only"> List only changed rows</label>
+          <label class="check"><input type="checkbox" id="opt-cells"> List only changed cells</label>
+        </div>
+        <div class="form-group">
+          <label for="compare-key">Match rows by</label>
+          <select id="compare-key">
+            <option value="">Position and content (automatic)</option>
+          </select>
+          <p class="hint">Choose a column with unique values, such as an ID, when rows get sorted or reordered.</p>
+        </div>
+        <div class="btn-group">
+          <button id="compare-button" class="btn btn-primary" onclick="runComparison()">Compare</button>
+        </div>
+      </div>
+
+      <div id="comparison-result" class="panel" hidden></div>
+    </div>
+
+    <!-- Schedule -->
+    <div id="schedule-tab" class="tab-content">
+      <div class="panel">
+        <h4>Automatic snapshots</h4>
+        <div id="schedule-status" class="status-box">Loading…</div>
+        <label class="check form-group"><input type="checkbox" id="schedule-enabled" onchange="updateScheduleForm()"> Take snapshots automatically</label>
+        <div id="schedule-fields">
+          <div class="form-group">
+            <label for="schedule-frequency">How often</label>
+            <select id="schedule-frequency" onchange="updateScheduleForm()">
+              <option value="hourly">Every hour</option>
+              <option value="daily">Every day</option>
+              <option value="weekly">Every week</option>
+              <option value="monthly">Every month</option>
             </select>
           </div>
-          <div class="form-group">
-            <label for="snapshot-range">Range (optional)</label>
-            <input type="text" id="snapshot-range" placeholder="A1:Z100 or leave empty">
+          <div class="form-group" id="schedule-day-group">
+            <label for="schedule-weekday" id="schedule-day-label">Day</label>
+            <select id="schedule-weekday" aria-label="Day of the week">
+              <option value="MONDAY">Monday</option>
+              <option value="TUESDAY">Tuesday</option>
+              <option value="WEDNESDAY">Wednesday</option>
+              <option value="THURSDAY">Thursday</option>
+              <option value="FRIDAY">Friday</option>
+              <option value="SATURDAY">Saturday</option>
+              <option value="SUNDAY">Sunday</option>
+            </select>
+            <select id="schedule-monthday" aria-label="Day of the month"></select>
           </div>
+          <div class="form-group" id="schedule-hour-group">
+            <label for="schedule-hour">Time</label>
+            <select id="schedule-hour"></select>
+            <p class="hint" id="schedule-zone"></p>
+          </div>
+          <div class="form-group">
+            <label for="schedule-sheet">Sheet</label>
+            <select id="schedule-sheet"></select>
+          </div>
+          <div class="form-group">
+            <label for="schedule-range">Range (optional)</label>
+            <input type="text" id="schedule-range" placeholder="Whole sheet">
+          </div>
+          <div class="form-group">
+            <label for="schedule-keep">Keep the latest automatic snapshots</label>
+            <input type="number" id="schedule-keep" min="1" max="100" step="1" value="10">
+            <p class="hint">Older automatic snapshots are deleted. Manual snapshots are always kept.</p>
+          </div>
+          <div class="form-group">
+            <label for="schedule-tags">Tags</label>
+            <input type="text" id="schedule-tags" maxlength="200" placeholder="e.g. auto">
+          </div>
+          <label class="check"><input type="checkbox" id="schedule-formatting" checked> Include formatting</label>
         </div>
+        <div class="btn-group">
+          <button id="schedule-button" class="btn btn-primary" onclick="saveSchedule()">Save schedule</button>
+        </div>
+      </div>
 
+      <div class="panel">
+        <h4>Clean up</h4>
+        <p class="muted" id="cleanup-hint">Snapshots and comparison sheets count towards the spreadsheet's size limit.</p>
+        <div class="btn-column" id="cleanup-actions" style="margin-top: 8px;">
+          <button class="btn btn-secondary" id="cleanup-old" onclick="askCleanup('old')">Delete old snapshots</button>
+          <button class="btn btn-secondary" id="cleanup-auto" onclick="askCleanup('auto')">Delete all automatic snapshots</button>
+          <button class="btn btn-secondary" id="cleanup-diffs" onclick="askCleanup('diffs')">Delete comparison sheets</button>
+        </div>
+        <div id="cleanup-confirm"></div>
+      </div>
+
+      <div class="panel">
+        <h4>Retention policy</h4>
+        <p class="muted">Delete old snapshots automatically after every scheduled snapshot, and on demand. While it is on, it decides what is kept instead of the limit above.</p>
+        <label class="check form-group" style="margin-top: 8px;"><input type="checkbox" id="retention-enabled"> Use a retention policy</label>
         <div class="form-group">
-          <label for="snapshot-tags">Tags</label>
-          <input type="text" id="snapshot-tags" placeholder="quarterly, financial, final">
+          <label for="retention-max">Keep at most (snapshots)</label>
+          <input type="number" id="retention-max" min="0" max="500" step="1" value="20">
         </div>
-
-        <div class="checkbox-group">
-          <div class="checkbox-item">
-            <input type="checkbox" id="include-formatting" checked>
-            <label for="include-formatting">Include Formatting</label>
-          </div>
-        </div>
-
-        <div class="btn-group">
-          <button class="btn btn-primary" onclick="takeSnapshot()">Take Snapshot</button>
-          <button class="btn btn-secondary" onclick="loadSnapshots()">Refresh List</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h4>Recent Snapshots</h4>
-        <div id="snapshots-list">
-          <div class="loading">Loading snapshots...</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Compare Tab -->
-    <div id="compare-tab" class="tab-content">
-      <div class="card">
-        <h4>Select Snapshots to Compare</h4>
-        
         <div class="form-group">
-          <label>Select two snapshots to compare:</label>
-          <div id="comparison-snapshots">
-            <div class="loading">Loading snapshots for comparison...</div>
-          </div>
+          <label for="retention-age">Delete older than (days)</label>
+          <input type="number" id="retention-age" min="0" max="3650" step="1" value="90">
+          <p class="hint">0 switches that rule off.</p>
         </div>
-
-        <div class="form-group">
-          <label>Comparison Options</label>
-          <div class="checkbox-group">
-            <div class="checkbox-item">
-              <input type="checkbox" id="case-sensitive" checked>
-              <label for="case-sensitive">Case Sensitive</label>
-            </div>
-            <div class="checkbox-item">
-              <input type="checkbox" id="ignore-whitespace">
-              <label for="ignore-whitespace">Ignore Whitespace</label>
-            </div>
-            <div class="checkbox-item">
-              <input type="checkbox" id="show-only-changes">
-              <label for="show-only-changes">Show Only Changed Rows</label>
-            </div>
-            <div class="checkbox-item">
-              <input type="checkbox" id="changed-cells-only">
-              <label for="changed-cells-only">List Only Changed Cells</label>
-            </div>
-          </div>
+        <label class="check form-group"><input type="checkbox" id="retention-manual"> Also delete snapshots taken by hand</label>
+        <div class="btn-column">
+          <button id="retention-save" class="btn btn-primary" onclick="saveRetention()">Save policy</button>
+          <button id="retention-preview" class="btn btn-secondary" onclick="previewRetention()">Preview what would be deleted</button>
+          <button id="retention-apply" class="btn btn-secondary" onclick="askApplyRetention()">Apply now</button>
         </div>
-
-        <div class="btn-group">
-          <button class="btn btn-primary" onclick="compareSnapshots()" disabled id="compare-btn">Compare</button>
-          <button class="btn btn-secondary" onclick="clearComparison()">Clear Selection</button>
-        </div>
-      </div>
-
-      <div id="comparison-result" class="card" style="display: none;">
-        <h4>Comparison Results</h4>
-        <div id="comparison-content">
-          <!-- Comparison results will be displayed here -->
-        </div>
-        
-        <div class="btn-group">
-          <button class="btn btn-success" onclick="exportComparison('sheet')">Export as Sheet</button>
-          <button class="btn btn-warning" onclick="exportComparison('pdf')">Export as PDF</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Schedule Tab -->
-    <div id="schedule-tab" class="tab-content">
-      <div class="card">
-        <h4>Auto-Snapshot Schedule</h4>
-        
-        <div class="checkbox-item">
-          <input type="checkbox" id="enable-schedule">
-          <label for="enable-schedule">Enable Automatic Snapshots</label>
-        </div>
-
-        <div id="schedule-options" class="schedule-options">
-          <div class="form-row">
-            <div class="form-group">
-              <label for="schedule-frequency">Frequency</label>
-              <select id="schedule-frequency">
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="schedule-hour">Hour (24h)</label>
-              <select id="schedule-hour">
-                <option value="0">00:00</option>
-                <option value="6">06:00</option>
-                <option value="9" selected>09:00</option>
-                <option value="12">12:00</option>
-                <option value="18">18:00</option>
-                <option value="21">21:00</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-row" id="weekly-options" style="display: none;">
-            <div class="form-group">
-              <label for="schedule-weekday">Day of Week</label>
-              <select id="schedule-weekday">
-                <option value="MONDAY">Monday</option>
-                <option value="TUESDAY">Tuesday</option>
-                <option value="WEDNESDAY">Wednesday</option>
-                <option value="THURSDAY">Thursday</option>
-                <option value="FRIDAY">Friday</option>
-                <option value="SATURDAY">Saturday</option>
-                <option value="SUNDAY">Sunday</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-row" id="monthly-options" style="display: none;">
-            <div class="form-group">
-              <label for="schedule-monthday">Day of Month</label>
-              <select id="schedule-monthday">
-                <option value="1">1st</option>
-                <option value="15">15th</option>
-                <option value="-1">Last day</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label for="schedule-sheet">Source Sheet</label>
-              <select id="schedule-sheet">
-                <option value="">Current Active Sheet</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="schedule-max">Max Auto Snapshots</label>
-              <input type="number" id="schedule-max" min="1" max="50" value="10">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="schedule-tags">Auto Tags</label>
-            <input type="text" id="schedule-tags" value="auto-generated" placeholder="auto-generated, scheduled">
-          </div>
-        </div>
-
-        <div class="btn-group">
-          <button class="btn btn-primary" onclick="saveSchedule()">Save Schedule</button>
-          <button class="btn btn-secondary" onclick="loadScheduleSettings()">Reset</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h4>Retention Policy</h4>
-        <p style="font-size: 12px; color: #5f6368; margin-bottom: 12px;">
-          Prune old snapshots automatically. The policy runs after every scheduled snapshot, and you can run it on demand below.
-        </p>
-
-        <div class="checkbox-item">
-          <input type="checkbox" id="retention-enabled">
-          <label for="retention-enabled">Enable Retention Policy</label>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label for="retention-max">Keep at most (snapshots)</label>
-            <input type="number" id="retention-max" min="0" max="500" value="20">
-          </div>
-          <div class="form-group">
-            <label for="retention-age">Delete older than (days)</label>
-            <input type="number" id="retention-age" min="0" max="3650" value="90">
-          </div>
-        </div>
-        <p style="font-size: 11px; color: #5f6368; margin-bottom: 8px;">Set either field to 0 to switch that rule off.</p>
-
-        <div class="checkbox-item">
-          <input type="checkbox" id="retention-manual">
-          <label for="retention-manual">Also prune snapshots you took by hand</label>
-        </div>
-
-        <div class="btn-group">
-          <button class="btn btn-primary" onclick="saveRetentionPolicy()">Save Policy</button>
-          <button class="btn btn-secondary" onclick="previewRetentionPolicy()">Preview</button>
-          <button class="btn btn-warning" onclick="runRetentionPolicy()">Apply Now</button>
-        </div>
-        <p style="font-size: 11px; color: #5f6368; margin-top: 8px;" id="retention-result"></p>
-      </div>
-
-      <div class="card">
-        <h4>Cleanup Options</h4>
-        <p style="font-size: 12px; color: #5f6368; margin-bottom: 12px;">
-          Manage your snapshots to keep your spreadsheet organized.
-        </p>
-        
-        <div class="btn-group">
-          <button class="btn btn-warning" onclick="cleanOldSnapshots()">Clean Old Snapshots</button>
-          <button class="btn btn-danger" onclick="deleteAllAutoSnapshots()">Delete All Auto</button>
-        </div>
+        <div id="retention-result" class="muted" style="margin-top: 6px;"></div>
+        <div id="retention-confirm"></div>
       </div>
     </div>
   </div>
 
   <script>
-    let availableSheets = [];
+    let selection = null;
     let snapshots = [];
-    let selectedSnapshots = [];
-    let lastComparisonResult = null;
+    let settings = null;
+    let lastComparison = null;
+    let messageTimer = null;
+    const CLEANUP = {
+      old: { question: () => 'Delete all snapshots older than ' + (settings ? settings.cleanupDays : 30) + ' days?', action: 'Delete old snapshots' },
+      auto: { question: () => 'Delete every automatic snapshot?', action: 'Delete automatic snapshots' },
+      diffs: { question: () => 'Delete all SheetScribe comparison sheets?', action: 'Delete comparison sheets' }
+    };
 
-    function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+    // ---------- helpers ----------
 
-    // Encode a value for safe use inside an inline onclick='fn(decodeURIComponent("..."))' argument
-    function jsArg(v) { return encodeURIComponent(String(v == null ? '' : v)).replace(/'/g, '%27'); }
+    function escapeHtml(value) {
+      return String(value === undefined || value === null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-      
-      document.querySelector(`[onclick="switchTab('${tabName}')"]`).classList.add('active');
-      document.getElementById(`${tabName}-tab`).classList.add('active');
-      
-      if (tabName === 'snapshot') {
-        loadSelectionInfo();
-        loadAvailableSheets();
-        loadSnapshots();
-      } else if (tabName === 'compare') {
-        loadSnapshotsForComparison();
-      } else if (tabName === 'schedule') {
-        loadAvailableSheets();
-        loadScheduleSettings();
+    function plural(count, noun) {
+      return count + ' ' + noun + (count === 1 ? '' : 's');
+    }
+
+    function showMessage(text, type) {
+      const box = document.getElementById('message');
+      clearTimeout(messageTimer);
+      box.textContent = text;
+      box.className = 'message ' + (type || 'info');
+      box.hidden = false;
+      box.scrollIntoView({ block: 'nearest' });
+      if (type !== 'error') messageTimer = setTimeout(() => { box.hidden = true; }, 8000);
+    }
+
+    function setBusy(button, busy) {
+      if (!button) return;
+      if (busy) {
+        button.dataset.label = button.textContent;
+        button.textContent = 'Working…';
+        button.disabled = true;
+      } else {
+        if (button.dataset.label) button.textContent = button.dataset.label;
+        button.disabled = false;
       }
     }
 
-    function loadSelectionInfo() {
-      document.getElementById('selection-info').innerHTML = '<div class="loading">Loading selection info...</div>';
-      
+    /** Runs a server function with a busy button and an error message if it fails. */
+    function callServer(functionName, args, onSuccess, button) {
+      setBusy(button, true);
       google.script.run
-        .withSuccessHandler(displaySelectionInfo)
-        .withFailureHandler(handleError)
-        .getCurrentSelection();
+        .withSuccessHandler(result => {
+          setBusy(button, false);
+          onSuccess(result);
+        })
+        .withFailureHandler(error => {
+          setBusy(button, false);
+          showMessage((error && error.message) || String(error), 'error');
+        })[functionName](...args);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === name));
+      document.querySelectorAll('.tab-content').forEach(panel => panel.classList.toggle('active', panel.id === name + '-tab'));
+      document.getElementById('message').hidden = true;
+      if (name === 'snapshots') loadSelectionInfo();
+      else if (name === 'schedule') loadSchedule();
+    }
+
+    function fillSelect(select, options, selected) {
+      select.innerHTML = options.map(option => '<option value="' + escapeHtml(option.value) + '">' + escapeHtml(option.label) + '</option>').join('');
+      if (selected !== undefined && options.some(option => option.value === selected)) select.value = selected;
+    }
+
+    // ---------- start ----------
+
+    function applySidebarData(data) {
+      settings = data.settings;
+      document.getElementById('include-formatting').checked = settings.includeFormatting;
+      document.getElementById('opt-header').checked = settings.headerRow;
+      document.getElementById('opt-case').checked = settings.caseSensitive;
+      document.getElementById('opt-space').checked = settings.ignoreWhitespace;
+      document.getElementById('opt-only').checked = settings.showOnlyChanges;
+      document.getElementById('cleanup-old').textContent = 'Delete snapshots older than ' + settings.cleanupDays + ' days';
+      displaySelectionInfo(data.selection);
+      displaySheets(data.sheets);
+      displaySnapshots(data.snapshots);
+      displaySchedule(data.schedule);
+      displayRetentionPolicy(data.retention);
+    }
+
+    function displaySheets(result) {
+      if (!result || !result.success) return;
+      const options = result.sheets.map(name => ({ value: name, label: name }));
+      const snapshotSheet = document.getElementById('snapshot-sheet');
+      fillSelect(snapshotSheet, options, snapshotSheet.value || result.active);
+      const scheduleSheet = document.getElementById('schedule-sheet');
+      fillSelect(scheduleSheet, options, scheduleSheet.value || result.active);
+    }
+
+    // ---------- Snapshots tab ----------
+
+    function loadSelectionInfo() {
+      callServer('getCurrentSelection', [], displaySelectionInfo, null);
+      callServer('getAvailableSheets', [], displaySheets, null);
     }
 
     function displaySelectionInfo(result) {
-      if (!result.success) {
-        document.getElementById('selection-info').innerHTML = '<span style="color: #d93025;">Unable to load selection info</span>';
+      const text = document.getElementById('selection-text');
+      if (!result || !result.success) {
+        text.textContent = (result && result.message) || 'Could not read the selection.';
         return;
       }
-
-      const infoHtml = `
-        <strong>Current Selection:</strong> ${escapeHtml(result.sheetName)}!${escapeHtml(result.range)}
-        (${escapeHtml(result.numRows)} row${result.numRows !== 1 ? 's' : ''}, ${escapeHtml(result.numCols)} column${result.numCols !== 1 ? 's' : ''})
-      `;
-      
-      document.getElementById('selection-info').innerHTML = infoHtml;
-
-      // Pre-fill the range field
-      document.getElementById('snapshot-range').placeholder = result.range;
+      selection = result;
+      text.textContent = 'Selection: ' + result.sheetName + '!' + result.range + ' (' + plural(result.numRows, 'row') + ' × ' + plural(result.numCols, 'column') + ')' +
+        (result.isSheetScribeSheet ? '. This sheet belongs to SheetScribe.' : '');
     }
 
-    function loadAvailableSheets() {
-      google.script.run
-        .withSuccessHandler(displayAvailableSheets)
-        .withFailureHandler(handleError)
-        .getAvailableSheets();
-    }
-
-    function displayAvailableSheets(result) {
-      if (!result.success) return;
-
-      availableSheets = result.sheets;
-      
-      const snapshotSheetSelect = document.getElementById('snapshot-sheet');
-      const scheduleSheetSelect = document.getElementById('schedule-sheet');
-      
-      [snapshotSheetSelect, scheduleSheetSelect].forEach(select => {
-        if (select) {
-          const currentValue = select.value;
-          select.innerHTML = '<option value="">Current Active Sheet</option>';
-          
-          result.sheets.forEach(sheetName => {
-            const option = document.createElement('option');
-            option.value = sheetName;
-            option.textContent = sheetName;
-            select.appendChild(option);
-          });
-          
-          select.value = currentValue;
-        }
-      });
+    function useSelection() {
+      if (!selection || selection.isSheetScribeSheet) {
+        showMessage('Select cells in one of your sheets first, then click Refresh.', 'error');
+        return;
+      }
+      const sheetSelect = document.getElementById('snapshot-sheet');
+      if ([...sheetSelect.options].some(option => option.value === selection.sheetName)) sheetSelect.value = selection.sheetName;
+      document.getElementById('snapshot-range').value = selection.range;
     }
 
     function takeSnapshot() {
-      const snapshotData = {
-        name: document.getElementById('snapshot-name').value,
-        description: document.getElementById('snapshot-description').value,
+      const data = {
+        name: document.getElementById('snapshot-name').value.trim(),
         sourceSheet: document.getElementById('snapshot-sheet').value,
-        range: document.getElementById('snapshot-range').value,
+        range: document.getElementById('snapshot-range').value.trim(),
+        description: document.getElementById('snapshot-description').value,
         tags: document.getElementById('snapshot-tags').value,
         includeFormatting: document.getElementById('include-formatting').checked
       };
-
-      if (!snapshotData.name.trim()) {
-        showAlert('Please enter a snapshot name.', 'error');
+      if (!data.sourceSheet) {
+        showMessage('Choose the sheet to snapshot.', 'error');
         return;
       }
-
-      const btn = event.target;
-      btn.disabled = true;
-      btn.textContent = 'Taking Snapshot...';
-
-      google.script.run
-        .withSuccessHandler(function(result) {
-          if (result.success) {
-            showAlert(result.message, 'success');
-            document.getElementById('snapshot-name').value = '';
-            document.getElementById('snapshot-description').value = '';
-            document.getElementById('snapshot-tags').value = '';
-            loadSnapshots();
-          } else {
-            showAlert(result.message, 'error');
-          }
-          btn.disabled = false;
-          btn.textContent = 'Take Snapshot';
-        })
-        .withFailureHandler(function(error) {
-          handleError(error);
-          btn.disabled = false;
-          btn.textContent = 'Take Snapshot';
-        })
-        .takeSnapshot(snapshotData);
+      callServer('takeSnapshot', [data], result => {
+        if (!result || !result.success) {
+          showMessage((result && result.message) || 'No snapshot was taken.', 'error');
+          return;
+        }
+        showMessage(result.message, 'success');
+        ['snapshot-name', 'snapshot-description', 'snapshot-tags', 'snapshot-range'].forEach(id => { document.getElementById(id).value = ''; });
+        loadSnapshots();
+      }, document.getElementById('take-button'));
     }
 
     function loadSnapshots() {
-      document.getElementById('snapshots-list').innerHTML = '<div class="loading">Loading snapshots...</div>';
-      
-      google.script.run
-        .withSuccessHandler(displaySnapshots)
-        .withFailureHandler(handleError)
-        .getSnapshots();
+      callServer('getSnapshots', [], displaySnapshots, null);
     }
 
     function displaySnapshots(result) {
-      if (!result.success) {
-        document.getElementById('snapshots-list').innerHTML = '<div class="empty-state-text">Failed to load snapshots</div>';
+      const list = document.getElementById('snapshots-list');
+      if (!result || !result.success) {
+        list.innerHTML = '<div class="message error">' + escapeHtml((result && result.message) || 'Could not load the snapshots.') + '</div>';
         return;
       }
-
       snapshots = result.snapshots;
-
-      if (snapshots.length === 0) {
-        document.getElementById('snapshots-list').innerHTML = `
-          <div class="empty-state">
-            <div class="empty-state-icon">📸</div>
-            <div class="empty-state-text">No snapshots available</div>
-            <div class="empty-state-subtext">Take your first snapshot to get started</div>
-          </div>
-        `;
+      document.getElementById('snapshot-count').textContent = 'Snapshots (' + snapshots.length + ')';
+      fillCompareSelects();
+      if (!snapshots.length) {
+        list.innerHTML = '<div class="empty-state"><p><strong>No snapshots yet</strong></p><p class="muted">Take a snapshot now and another one later, then compare them.</p></div>';
         return;
       }
-
-      let snapshotsHtml = '';
-      snapshots.forEach(snapshot => {
-        const isAuto = snapshot.autogenerated;
-        const createdDate = new Date(snapshot.createddate).toLocaleString();
-        
-        snapshotsHtml += `
-          <div class="snapshot-item ${isAuto ? 'auto-generated' : ''}">
-            <div class="item-header">
-              <div class="item-name">${escapeHtml(snapshot.name)}</div>
-              <div class="item-badge ${isAuto ? 'badge-auto' : 'badge-manual'}">
-                ${isAuto ? 'AUTO' : 'MANUAL'}
-              </div>
-            </div>
-            <div class="item-details">
-              Source: ${escapeHtml(snapshot.sourcesheet)}!${escapeHtml(snapshot.sourcerange)}<br>
-              Created: ${escapeHtml(createdDate)}<br>
-              Size: ${escapeHtml(snapshot.rowcount)} rows × ${escapeHtml(snapshot.columncount)} cols
-              ${snapshot.tags ? `<br>Tags: ${escapeHtml(snapshot.tags)}` : ''}
-            </div>
-            <div class="item-actions">
-              <button class="btn btn-secondary" onclick="viewSnapshot(decodeURIComponent('${jsArg(snapshot.snapshotid)}'))">View</button>
-              <button class="btn btn-success" onclick="restoreSnapshot(decodeURIComponent('${jsArg(snapshot.snapshotid)}'))">Restore</button>
-              <button class="btn btn-danger" onclick="deleteSnapshot(decodeURIComponent('${jsArg(snapshot.snapshotid)}'))">Delete</button>
-            </div>
-          </div>
-        `;
-      });
-
-      document.getElementById('snapshots-list').innerHTML = snapshotsHtml;
+      list.innerHTML = snapshots.map((snapshot, index) =>
+        '<div class="card' + (snapshot.auto ? ' auto' : '') + '" id="snapshot-card-' + index + '">' +
+          '<div class="card-header"><div class="card-title">' + escapeHtml(snapshot.name) + '</div>' +
+          '<span class="badge' + (snapshot.auto ? ' auto' : '') + '">' + (snapshot.auto ? 'Automatic' : snapshot.trigger === 'Quick' ? 'Quick' : 'Manual') + '</span></div>' +
+          '<div class="muted">' + escapeHtml(snapshot.source) + '</div>' +
+          '<div class="muted">' + escapeHtml(snapshot.created) + (snapshot.createdBy ? ' · ' + escapeHtml(snapshot.createdBy) : '') + ' · ' + plural(snapshot.rows, 'row') + ' × ' + plural(snapshot.columns, 'column') + '</div>' +
+          (snapshot.tags ? '<div class="muted">Tags: ' + escapeHtml(snapshot.tags) + '</div>' : '') +
+          (snapshot.description ? '<div>' + escapeHtml(snapshot.description) + '</div>' : '') +
+          (snapshot.available ? '' : '<div class="warning">The sheet of this snapshot was deleted; it can only be removed from the list.</div>') +
+          '<div class="card-actions" id="snapshot-actions-' + index + '">' +
+            (snapshot.available ? '<button class="btn btn-primary btn-small" onclick="compareWithCurrent(' + index + ')">Compare with current</button>' +
+              '<button class="btn btn-secondary btn-small" onclick="viewSnapshot(' + index + ', this)">View</button>' +
+              '<button class="btn btn-secondary btn-small" onclick="askRestoreSnapshot(' + index + ', this)">Restore</button>' : '') +
+            '<button class="btn btn-secondary btn-small" onclick="askDeleteSnapshot(' + index + ')">Delete</button>' +
+          '</div>' +
+        '</div>'
+      ).join('');
     }
 
-    function deleteSnapshot(snapshotId) {
-      const snapshot = snapshots.find(s => s.snapshotid === snapshotId);
-      if (!snapshot || !confirm(`Are you sure you want to delete snapshot "${snapshot.name}"?`)) {
-        return;
-      }
-
-      google.script.run
-        .withSuccessHandler(result => {
-          if (result.success) {
-            showAlert(result.message, 'success');
-            loadSnapshots();
-          } else {
-            showAlert(result.message, 'error');
-          }
-        })
-        .withFailureHandler(handleError)
-        .deleteSnapshot(snapshotId);
-    }
-
-    function restoreSnapshot(snapshotId) {
-      const snapshot = snapshots.find(s => s.snapshotid === snapshotId);
+    function viewSnapshot(index, button) {
+      const snapshot = snapshots[index];
       if (!snapshot) return;
-
-      showAlert('Restoring… confirm the prompt in the spreadsheet window.', 'info');
-
-      google.script.run
-        .withSuccessHandler(result => {
-          if (result.success) {
-            showAlert(result.message, 'success');
-            loadSnapshots();
-          } else if (result.cancelled) {
-            showAlert(result.message, 'info');
-          } else {
-            showAlert(result.message, 'error');
-          }
-        })
-        .withFailureHandler(handleError)
-        .restoreSnapshot(snapshotId, {});
+      callServer('viewSnapshot', [snapshot.id], result => showMessage(result.message, result.success ? 'info' : 'error'), button);
     }
 
-    function viewSnapshot(snapshotId) {
-      google.script.run
-        .withSuccessHandler(function(result) {
-          if (!result || result.success === false) {
-            showAlert(String((result && result.message) || 'That snapshot could not be opened.'), 'error');
-            return;
-          }
-          showAlert(result.message, 'success');
-        })
-        .withFailureHandler(handleError)
-        .openSnapshotSheet(snapshotId);
-    }
-
-    function loadSnapshotsForComparison() {
-      document.getElementById('comparison-snapshots').innerHTML = '<div class="loading">Loading snapshots for comparison...</div>';
-      
-      google.script.run
-        .withSuccessHandler(displaySnapshotsForComparison)
-        .withFailureHandler(handleError)
-        .getSnapshots();
-    }
-
-    function displaySnapshotsForComparison(result) {
-      if (!result.success || result.snapshots.length === 0) {
-        document.getElementById('comparison-snapshots').innerHTML = '<div class="empty-state-text">No snapshots available for comparison</div>';
-        return;
-      }
-
-      let snapshotsHtml = '';
-      result.snapshots.forEach(snapshot => {
-        const isSelected = selectedSnapshots.includes(snapshot.snapshotid);
-        const createdDate = new Date(snapshot.createddate).toLocaleString();
-        
-        snapshotsHtml += `
-          <div class="snapshot-item ${isSelected ? 'selected' : ''}" onclick="selectSnapshotForComparison(decodeURIComponent('${jsArg(snapshot.snapshotid)}'))">
-            <div class="item-header">
-              <div class="item-name">${escapeHtml(snapshot.name)}</div>
-              <div class="item-badge ${snapshot.autogenerated ? 'badge-auto' : 'badge-manual'}">
-                ${isSelected ? '✓' : (snapshot.autogenerated ? 'AUTO' : 'MANUAL')}
-              </div>
-            </div>
-            <div class="item-details">
-              Source: ${escapeHtml(snapshot.sourcesheet)}<br>
-              Created: ${escapeHtml(createdDate)}<br>
-              Size: ${escapeHtml(snapshot.rowcount)} rows × ${escapeHtml(snapshot.columncount)} cols
-            </div>
-          </div>
-        `;
-      });
-
-      document.getElementById('comparison-snapshots').innerHTML = snapshotsHtml;
-      
-      // Update compare button state
-      const compareBtn = document.getElementById('compare-btn');
-      compareBtn.disabled = selectedSnapshots.length !== 2;
-    }
-
-    function selectSnapshotForComparison(snapshotId) {
-      if (selectedSnapshots.includes(snapshotId)) {
-        selectedSnapshots = selectedSnapshots.filter(id => id !== snapshotId);
-      } else {
-        selectedSnapshots.push(snapshotId);
-        if (selectedSnapshots.length > 2) {
-          selectedSnapshots = selectedSnapshots.slice(-2);
+    function askRestoreSnapshot(index, button) {
+      const snapshot = snapshots[index];
+      if (!snapshot) return;
+      callServer('previewRestore', [snapshot.id], result => {
+        if (!result || !result.success) {
+          showMessage((result && result.message) || 'This snapshot cannot be restored.', 'error');
+          return;
         }
-      }
-      
-      displaySnapshotsForComparison({ success: true, snapshots: snapshots });
+        const box = document.getElementById('snapshot-actions-' + index);
+        box.innerHTML = '<div class="confirm-box"><div id="restore-text-' + index + '" style="white-space: pre-line;"></div>' +
+          '<div class="btn-group"><button class="btn btn-danger btn-small" onclick="confirmRestoreSnapshot(' + index + ', this)">Restore now</button>' +
+          '<button class="btn btn-secondary btn-small" onclick="loadSnapshots()">Cancel</button></div></div>';
+        document.getElementById('restore-text-' + index).textContent = result.message;
+      }, button);
     }
 
-    function clearComparison() {
-      selectedSnapshots = [];
-      document.getElementById('comparison-result').style.display = 'none';
-      displaySnapshotsForComparison({ success: true, snapshots: snapshots });
+    function confirmRestoreSnapshot(index, button) {
+      const snapshot = snapshots[index];
+      if (!snapshot) return;
+      callServer('restoreSnapshot', [snapshot.id, { confirmed: true }], result => {
+        showMessage((result && result.message) || 'The restore failed.', result && result.success ? 'success' : 'error');
+        loadSnapshots();
+      }, button);
     }
 
-    function compareSnapshots() {
-      if (selectedSnapshots.length !== 2) {
-        showAlert('Please select exactly two snapshots to compare.', 'error');
+    function askDeleteSnapshot(index) {
+      const snapshot = snapshots[index];
+      if (!snapshot) return;
+      document.getElementById('snapshot-actions-' + index).innerHTML =
+        '<div class="confirm-box">Delete this snapshot? This cannot be undone.' +
+        '<div class="btn-group"><button class="btn btn-danger btn-small" onclick="confirmDeleteSnapshot(' + index + ', this)">Delete</button>' +
+        '<button class="btn btn-secondary btn-small" onclick="loadSnapshots()">Cancel</button></div></div>';
+    }
+
+    function confirmDeleteSnapshot(index, button) {
+      const snapshot = snapshots[index];
+      if (!snapshot) return;
+      callServer('deleteSnapshot', [snapshot.id], result => {
+        showMessage(result.message, result.success ? 'success' : 'error');
+        loadSnapshots();
+      }, button);
+    }
+
+    function compareWithCurrent(index) {
+      const snapshot = snapshots[index];
+      if (!snapshot) return;
+      switchTab('compare');
+      document.getElementById('compare-base').value = snapshot.id;
+      document.getElementById('compare-other').value = 'current';
+      loadKeyColumns();
+      showMessage('Click Compare to see what changed since "' + snapshot.name + '".', 'info');
+    }
+
+    // ---------- Compare tab ----------
+
+    function fillCompareSelects() {
+      const available = snapshots.filter(snapshot => snapshot.available);
+      const label = snapshot => snapshot.name + ' · ' + snapshot.created;
+      const base = document.getElementById('compare-base');
+      const other = document.getElementById('compare-other');
+      const previousBase = base.value;
+      const previousOther = other.value;
+      fillSelect(base, available.map(snapshot => ({ value: snapshot.id, label: label(snapshot) })), previousBase);
+      fillSelect(other, [{ value: 'current', label: 'Current data of its range' }].concat(available.map(snapshot => ({ value: snapshot.id, label: label(snapshot) }))), previousOther || 'current');
+      if (!previousBase) loadKeyColumns();
+    }
+
+    function loadKeyColumns() {
+      const select = document.getElementById('compare-key');
+      const baseId = document.getElementById('compare-base').value;
+      const previous = select.value;
+      const automatic = [{ value: '', label: 'Position and content (automatic)' }];
+      if (!baseId || !document.getElementById('opt-header').checked) {
+        fillSelect(select, automatic, '');
         return;
       }
+      callServer('getSnapshotColumns', [baseId], result => {
+        const columns = result && result.success ? result.columns : [];
+        fillSelect(select, automatic.concat(columns.map(name => ({ value: name, label: 'The "' + name + '" column' }))), previous);
+      }, null);
+    }
 
-      const comparisonOptions = {
-        caseSensitive: document.getElementById('case-sensitive').checked,
-        ignoreWhitespace: document.getElementById('ignore-whitespace').checked,
-        showOnlyChanges: document.getElementById('show-only-changes').checked,
-        changedCellsOnly: document.getElementById('changed-cells-only').checked
+    function runComparison() {
+      const baseId = document.getElementById('compare-base').value;
+      const otherId = document.getElementById('compare-other').value;
+      if (!baseId) {
+        showMessage('Take a snapshot first; then you can compare it with the current data or a later snapshot.', 'error');
+        return;
+      }
+      if (baseId === otherId) {
+        showMessage('Choose two different snapshots, or "Current data of its range".', 'error');
+        return;
+      }
+      const options = {
+        headerRow: document.getElementById('opt-header').checked,
+        caseSensitive: document.getElementById('opt-case').checked,
+        ignoreWhitespace: document.getElementById('opt-space').checked,
+        showOnlyChanges: document.getElementById('opt-only').checked,
+        changedCellsOnly: document.getElementById('opt-cells').checked,
+        keyColumn: document.getElementById('opt-header').checked ? document.getElementById('compare-key').value : ''
       };
-
-      const btn = document.getElementById('compare-btn');
-      btn.disabled = true;
-      btn.textContent = 'Comparing...';
-
-      google.script.run
-        .withSuccessHandler(function(result) {
-          if (result.success) {
-            displayComparisonResults(result);
-            showAlert(result.message, 'success');
-          } else {
-            showAlert(result.message, 'error');
-          }
-          btn.disabled = false;
-          btn.textContent = 'Compare';
-        })
-        .withFailureHandler(function(error) {
-          handleError(error);
-          btn.disabled = false;
-          btn.textContent = 'Compare';
-        })
-        .compareSnapshots(selectedSnapshots[0], selectedSnapshots[1], comparisonOptions);
+      callServer('compareSnapshots', [baseId, otherId, options], displayComparison, document.getElementById('compare-button'));
     }
 
-    function displayComparisonResults(result) {
-      lastComparisonResult = result;
-      
-      const snapshot1 = snapshots.find(s => s.snapshotid === selectedSnapshots[0]);
-      const snapshot2 = snapshots.find(s => s.snapshotid === selectedSnapshots[1]);
-      
-      // A changed-cells comparison reports per cell; the full diff reports per row.
-      const cellMode = result.summary && result.summary.changedCells !== undefined;
-      const unit = cellMode ? 'Cells' : 'Rows';
-      const added = cellMode ? result.summary.addedCells : result.summary.addedRows;
-      const removed = cellMode ? result.summary.removedCells : result.summary.removedRows;
-      const modified = cellMode ? result.summary.modifiedCells : result.summary.modifiedRows;
-
-      const resultHtml = `
-        <div class="comparison-summary">
-          <strong>Comparison: ${escapeHtml(snapshot1?.name || 'Snapshot 1')} vs ${escapeHtml(snapshot2?.name || 'Snapshot 2')}</strong>
-          <div class="comparison-stats">
-            <div class="stat">
-              <div class="stat-value stat-added">${escapeHtml(added)}</div>
-              <div>Added ${escapeHtml(unit)}</div>
-            </div>
-            <div class="stat">
-              <div class="stat-value stat-removed">${escapeHtml(removed)}</div>
-              <div>Removed ${escapeHtml(unit)}</div>
-            </div>
-            <div class="stat">
-              <div class="stat-value stat-modified">${escapeHtml(modified)}</div>
-              <div>Modified ${escapeHtml(unit)}</div>
-            </div>
-          </div>
-        </div>
-        <p><strong>Diff Sheet:</strong> ${escapeHtml(result.diffSheetName)}</p>
-        <p style="font-size: 11px; color: #5f6368;">
-          The comparison has been generated in a new sheet. You can export it using the buttons below.
-        </p>
-      `;
-
-      document.getElementById('comparison-content').innerHTML = resultHtml;
-      document.getElementById('comparison-result').style.display = 'block';
-    }
-
-    function exportComparison(format) {
-      if (!lastComparisonResult) {
-        showAlert('No comparison result to export.', 'error');
+    function displayComparison(result) {
+      const box = document.getElementById('comparison-result');
+      if (!result || !result.success) {
+        box.hidden = true;
+        showMessage((result && result.message) || 'The comparison failed.', 'error');
         return;
       }
-
-      const btn = event.target;
-      const originalText = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = `Exporting...`;
-
-      google.script.run
-        .withSuccessHandler(function(result) {
-          if (result.success) {
-            showAlert(result.message, 'success');
-          } else {
-            showAlert(result.message, 'error');
-          }
-          btn.disabled = false;
-          btn.textContent = originalText;
-        })
-        .withFailureHandler(function(error) {
-          handleError(error);
-          btn.disabled = false;
-          btn.textContent = originalText;
-        })
-        .exportDiff(lastComparisonResult.diffSheetName, { format: format });
+      lastComparison = result;
+      const summary = result.summary;
+      const cellMode = summary.cellMode === true;
+      const statusLabel = { added: 'Added', removed: 'Removed', modified: 'Changed' };
+      let html = '<h4>Comparison' + (cellMode ? ' (changed cells)' : '') + '</h4>' +
+        '<div class="muted">Older: ' + escapeHtml(result.olderLabel) + '</div>' +
+        '<div class="muted">Newer: ' + escapeHtml(result.newerLabel) + '</div>' +
+        '<div class="stats">' +
+          '<div class="stat"><div class="stat-value stat-added">' + (cellMode ? summary.cellsAdded : summary.addedRows) + '</div>Added' + (cellMode ? ' cells' : '') + '</div>' +
+          '<div class="stat"><div class="stat-value stat-removed">' + (cellMode ? summary.cellsRemoved : summary.removedRows) + '</div>Removed' + (cellMode ? ' cells' : '') + '</div>' +
+          '<div class="stat"><div class="stat-value stat-modified">' + (cellMode ? summary.cellsModified : summary.modifiedRows) + '</div>Changed' + (cellMode ? ' cells' : '') + '</div>' +
+        '</div>' +
+        '<div class="muted">' + plural(summary.changedCells, 'changed cell') + ', ' + plural(summary.unchangedRows, 'unchanged row') + '. Rows matched by ' + escapeHtml(summary.matchedBy) + '.</div>';
+      if (summary.addedColumns.length) html += '<div class="muted">New columns: ' + escapeHtml(summary.addedColumns.join(', ')) + '</div>';
+      if (summary.removedColumns.length) html += '<div class="muted">Removed columns: ' + escapeHtml(summary.removedColumns.join(', ')) + '</div>';
+      if (summary.approximate) html += '<div class="warning">There were too many changes to align every row exactly; some rows may be shown as changed instead of added and removed.</div>';
+      result.changes.forEach(change => {
+        const rows = change.status === 'added' ? 'row ' + change.newRow : change.status === 'removed' ? 'row ' + change.oldRow : 'row ' + change.oldRow + (change.oldRow !== change.newRow ? ' → ' + change.newRow : '');
+        html += '<div class="change"><span class="badge ' + change.status + '">' + statusLabel[change.status] + '</span> <span class="muted">' + escapeHtml(rows) + '</span>' +
+          '<div>' + escapeHtml(change.sample) + '</div>' +
+          change.cells.map(cell => '<div class="cell-change">' + escapeHtml(cell.column) + ': <span class="before">' + escapeHtml(cell.before || '(empty)') + '</span> → <span class="after">' + escapeHtml(cell.after || '(empty)') + '</span></div>').join('') +
+          (change.moreCells ? '<div class="muted">…and ' + plural(change.moreCells, 'more cell') + '</div>' : '') +
+          '</div>';
+      });
+      if (summary.changedRows > result.changes.length) html += '<p class="muted">The first ' + result.changes.length + ' of ' + summary.changedRows + ' changed rows are shown. The comparison sheet lists all of them.</p>';
+      html += '<div class="btn-group"><button class="btn btn-secondary" onclick="openComparisonSheet(this)">Open comparison sheet</button></div>' +
+        '<div class="btn-group"><button class="btn btn-secondary" id="export-pdf" onclick="exportComparison(\'pdf\', this)">Save as PDF</button>' +
+        '<button class="btn btn-secondary" id="export-csv" onclick="exportComparison(\'csv\', this)">Save as CSV</button></div>' +
+        '<div id="export-result" class="muted" style="margin-top: 6px;"></div>';
+      box.innerHTML = html;
+      box.hidden = false;
+      showMessage(result.message, 'success');
     }
 
-    function loadScheduleSettings() {
-      google.script.run
-        .withSuccessHandler(displayScheduleSettings)
-        .withFailureHandler(handleError)
-        .getAutoSnapshotSchedule();
+    function openComparisonSheet(button) {
+      if (!lastComparison) return;
+      callServer('openComparisonSheet', [lastComparison.diffSheetName], result => showMessage(result.message, result.success ? 'info' : 'error'), button);
     }
 
-    function displayScheduleSettings(schedule) {
-      // Show the schedule that was actually saved. This used to ignore its own
-      // argument and fill in hardcoded defaults, so the panel contradicted the
-      // schedule that was really running.
-      const s = schedule || {};
-      document.getElementById('enable-schedule').checked = !!s.enabled;
-      document.getElementById('schedule-frequency').value = s.frequency || 'daily';
-      document.getElementById('schedule-hour').value = String(s.hour === undefined ? 9 : s.hour);
-      document.getElementById('schedule-weekday').value = s.weekday || 'MONDAY';
-      document.getElementById('schedule-monthday').value = String(s.monthDay || 1);
-      document.getElementById('schedule-max').value = String(s.maxSnapshots || 10);
-      document.getElementById('schedule-tags').value = s.tags || 'auto-generated';
+    function exportComparison(format, button) {
+      if (!lastComparison) return;
+      callServer('exportDiff', [lastComparison.diffSheetName, { format: format }], result => {
+        if (!result || !result.success) {
+          showMessage((result && result.message) || 'The export failed.', 'error');
+          return;
+        }
+        const link = document.createElement('a');
+        link.href = result.fileUrl;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'Open ' + result.fileName;
+        const box = document.getElementById('export-result');
+        box.innerHTML = '';
+        box.appendChild(link);
+        showMessage(result.message, 'success');
+      }, button);
+    }
 
-      // A saved schedule whose trigger has been removed elsewhere would
-      // otherwise look active while doing nothing.
-      if (s.triggerMissing) {
-        showAlert('This schedule was saved but its trigger no longer exists, so nothing is running. Save it again to recreate it.', 'error');
+    // ---------- Schedule tab ----------
+
+    function initScheduleSelects() {
+      const hours = [];
+      for (let hour = 0; hour < 24; hour++) hours.push({ value: String(hour), label: (hour < 10 ? '0' : '') + hour + ':00' });
+      fillSelect(document.getElementById('schedule-hour'), hours, '9');
+      const days = [];
+      for (let day = 1; day <= 28; day++) days.push({ value: String(day), label: 'Day ' + day });
+      days.push({ value: 'last', label: 'Last day of the month' });
+      fillSelect(document.getElementById('schedule-monthday'), days, '1');
+    }
+
+    function loadSchedule() {
+      callServer('getSchedule', [], displaySchedule, null);
+    }
+
+    function displaySchedule(result) {
+      const status = document.getElementById('schedule-status');
+      if (!result || !result.success) {
+        status.textContent = (result && result.message) || 'Could not read the schedule.';
+        return;
       }
-
-      toggleScheduleOptions();
-    }
-
-    function toggleScheduleOptions() {
-      const enabled = document.getElementById('enable-schedule').checked;
-      const optionsDiv = document.getElementById('schedule-options');
-      
-      if (enabled) {
-        optionsDiv.classList.add('active');
-      } else {
-        optionsDiv.classList.remove('active');
+      const schedule = result.schedule;
+      document.getElementById('schedule-enabled').checked = schedule.enabled;
+      document.getElementById('schedule-frequency').value = schedule.frequency;
+      document.getElementById('schedule-hour').value = String(schedule.hour);
+      document.getElementById('schedule-weekday').value = schedule.weekday;
+      document.getElementById('schedule-monthday').value = String(schedule.monthDay);
+      const sheetSelect = document.getElementById('schedule-sheet');
+      if (schedule.sourceSheet && [...sheetSelect.options].some(option => option.value === schedule.sourceSheet)) sheetSelect.value = schedule.sourceSheet;
+      document.getElementById('schedule-range').value = schedule.range;
+      document.getElementById('schedule-keep').value = schedule.keep;
+      document.getElementById('schedule-tags').value = schedule.tags;
+      document.getElementById('schedule-formatting').checked = schedule.includeFormatting;
+      document.getElementById('schedule-zone').textContent = 'In the spreadsheet\'s time zone (' + schedule.timeZone + ').';
+      let html = '<strong>' + (schedule.enabled ? escapeHtml(schedule.description) : 'Automatic snapshots are off') + '</strong>';
+      if (schedule.enabled) {
+        html += '<div class="muted">Sheet: ' + escapeHtml(schedule.sourceSheet) + (schedule.range ? '!' + escapeHtml(schedule.range) : ' (whole sheet)') + ', keeping the latest ' + schedule.keep + '.</div>';
+        if (!schedule.ownedByMe && schedule.owner) html += '<div class="muted">Runs with the account of ' + escapeHtml(schedule.owner) + '.</div>';
+        else if (!schedule.ownedByMe) html += '<div class="warning">No trigger is running for this schedule. Save it again to start it.</div>';
       }
-      
-      updateFrequencyOptions();
+      if (schedule.lastRun) html += '<div class="muted">Last run: ' + escapeHtml(schedule.lastRun) + (schedule.lastSnapshot ? ' (' + escapeHtml(schedule.lastSnapshot) + ')' : '') + '</div>';
+      if (schedule.lastError) html += '<div class="warning">The last automatic snapshot failed: ' + escapeHtml(schedule.lastError) + '</div>';
+      status.innerHTML = html;
+      updateScheduleForm();
     }
 
-    function updateFrequencyOptions() {
+    function updateScheduleForm() {
+      const enabled = document.getElementById('schedule-enabled').checked;
       const frequency = document.getElementById('schedule-frequency').value;
-      
-      document.getElementById('weekly-options').style.display = frequency === 'weekly' ? 'flex' : 'none';
-      document.getElementById('monthly-options').style.display = frequency === 'monthly' ? 'flex' : 'none';
+      document.getElementById('schedule-fields').hidden = !enabled;
+      document.getElementById('schedule-day-group').hidden = frequency !== 'weekly' && frequency !== 'monthly';
+      document.getElementById('schedule-weekday').hidden = frequency !== 'weekly';
+      document.getElementById('schedule-monthday').hidden = frequency !== 'monthly';
+      document.getElementById('schedule-day-label').textContent = frequency === 'weekly' ? 'Day of the week' : 'Day of the month';
+      document.getElementById('schedule-hour-group').hidden = frequency === 'hourly';
     }
 
     function saveSchedule() {
-      const scheduleData = {
-        enabled: document.getElementById('enable-schedule').checked,
+      const data = {
+        enabled: document.getElementById('schedule-enabled').checked,
         frequency: document.getElementById('schedule-frequency').value,
-        hour: parseInt(document.getElementById('schedule-hour').value),
+        hour: Number(document.getElementById('schedule-hour').value),
         weekday: document.getElementById('schedule-weekday').value,
-        monthDay: parseInt(document.getElementById('schedule-monthday').value),
+        monthDay: document.getElementById('schedule-monthday').value,
         sourceSheet: document.getElementById('schedule-sheet').value,
-        maxSnapshots: parseInt(document.getElementById('schedule-max').value),
+        range: document.getElementById('schedule-range').value.trim(),
+        keep: document.getElementById('schedule-keep').value,
         tags: document.getElementById('schedule-tags').value,
-        includeFormatting: true
+        includeFormatting: document.getElementById('schedule-formatting').checked
       };
-
-      const btn = event.target;
-      btn.disabled = true;
-      btn.textContent = 'Saving...';
-
-      google.script.run
-        .withSuccessHandler(function(result) {
-          if (result.success) {
-            showAlert(result.message, 'success');
-          } else {
-            showAlert(result.message, 'error');
-          }
-          btn.disabled = false;
-          btn.textContent = 'Save Schedule';
-        })
-        .withFailureHandler(function(error) {
-          handleError(error);
-          btn.disabled = false;
-          btn.textContent = 'Save Schedule';
-        })
-        .scheduleAutoSnapshot(scheduleData);
-    }
-
-    function cleanOldSnapshots() {
-      if (!confirm('This will delete snapshots older than 30 days. Continue?')) {
-        return;
-      }
-
-      google.script.run
-        .withSuccessHandler(function() {
-          showAlert('Old snapshots cleaned successfully!', 'success');
-          loadSnapshots();
-        })
-        .withFailureHandler(handleError)
-        .cleanOldSnapshots();
-    }
-
-    function deleteAllAutoSnapshots() {
-      if (!confirm('This will delete ALL automatically generated snapshots. Continue?')) {
-        return;
-      }
-
-      const autoSnapshots = snapshots.filter(s => s.autogenerated);
-      let deletedCount = 0;
-
-      autoSnapshots.forEach(snapshot => {
-        google.script.run
-          .withSuccessHandler(() => {
-            deletedCount++;
-            if (deletedCount === autoSnapshots.length) {
-              showAlert(`Deleted ${deletedCount} auto-generated snapshots.`, 'success');
-              loadSnapshots();
-            }
-          })
-          .deleteSnapshot(snapshot.snapshotid);
-      });
-    }
-
-    // Event listeners
-    document.getElementById('enable-schedule').addEventListener('change', toggleScheduleOptions);
-    document.getElementById('schedule-frequency').addEventListener('change', updateFrequencyOptions);
-
-    // Utility functions
-    function showAlert(message, type) {
-      const alertDiv = document.createElement('div');
-      alertDiv.className = `alert alert-${type}`;
-      alertDiv.textContent = message;
-      
-      const container = document.querySelector('.container');
-      container.insertBefore(alertDiv, container.firstChild.nextSibling);
-      
-      setTimeout(() => {
-        if (alertDiv.parentNode) {
-          alertDiv.parentNode.removeChild(alertDiv);
+      callServer('scheduleAutoSnapshot', [data], result => {
+        if (!result || !result.success) {
+          showMessage((result && result.message) || 'The schedule was not saved.', 'error');
+          return;
         }
-      }, 5000);
+        displaySchedule(result);
+        showMessage(result.message, 'success');
+      }, document.getElementById('schedule-button'));
     }
 
-    function handleError(error) {
-      console.error('Error:', error);
-      showAlert('An error occurred: ' + error.toString(), 'error');
+    function askCleanup(kind) {
+      const box = document.getElementById('cleanup-confirm');
+      box.innerHTML = '<div class="confirm-box">' + escapeHtml(CLEANUP[kind].question()) + ' This cannot be undone.' +
+        '<div class="btn-group"><button class="btn btn-danger btn-small" onclick="confirmCleanup(\'' + kind + '\', this)">' + escapeHtml(CLEANUP[kind].action) + '</button>' +
+        '<button class="btn btn-secondary btn-small" onclick="cancelCleanup()">Cancel</button></div></div>';
     }
 
-    // Initialize the interface when page loads
-    // --- Retention policy ---
+    function cancelCleanup() {
+      document.getElementById('cleanup-confirm').innerHTML = '';
+    }
 
-    function readRetentionPolicy() {
+    function confirmCleanup(kind, button) {
+      const done = result => {
+        cancelCleanup();
+        showMessage(result.message, result.success ? 'success' : 'error');
+        loadSnapshots();
+      };
+      if (kind === 'old') callServer('deleteOldSnapshots', [], done, button);
+      else if (kind === 'auto') callServer('deleteAutoSnapshots', [], done, button);
+      else callServer('deleteComparisonSheets', [], done, button);
+    }
+
+    // ---------- Retention policy ----------
+
+    function readRetentionForm() {
       return {
         enabled: document.getElementById('retention-enabled').checked,
-        maxSnapshots: parseInt(document.getElementById('retention-max').value, 10) || 0,
-        maxAgeDays: parseInt(document.getElementById('retention-age').value, 10) || 0,
+        maxSnapshots: document.getElementById('retention-max').value,
+        maxAgeDays: document.getElementById('retention-age').value,
         includeManual: document.getElementById('retention-manual').checked
       };
     }
 
-    function loadRetentionPolicy() {
-      google.script.run
-        .withSuccessHandler(function(policy) {
-          if (!policy) return;
-          document.getElementById('retention-enabled').checked = policy.enabled === true;
-          document.getElementById('retention-max').value = policy.maxSnapshots || 0;
-          document.getElementById('retention-age').value = policy.maxAgeDays || 0;
-          document.getElementById('retention-manual').checked = policy.includeManual === true;
-        })
-        .withFailureHandler(handleError)
-        .getRetentionPolicy();
+    function displayRetentionPolicy(policy) {
+      if (!policy) return;
+      document.getElementById('retention-enabled').checked = policy.enabled === true;
+      document.getElementById('retention-max').value = policy.maxSnapshots;
+      document.getElementById('retention-age').value = policy.maxAgeDays;
+      document.getElementById('retention-manual').checked = policy.includeManual === true;
     }
 
-    function saveRetentionPolicy() {
-      google.script.run
-        .withSuccessHandler(function(result) {
-          document.getElementById('retention-result').textContent = result.message;
-          showAlert(result.message, result.success ? 'success' : 'error');
-        })
-        .withFailureHandler(handleError)
-        .saveRetentionPolicy(readRetentionPolicy());
+    function saveRetention() {
+      callServer('saveRetentionPolicy', [readRetentionForm()], result => {
+        document.getElementById('retention-result').textContent = result.message;
+        showMessage(result.message, result.success ? 'success' : 'error');
+      }, document.getElementById('retention-save'));
     }
 
-    function previewRetentionPolicy() {
-      const output = document.getElementById('retention-result');
-      output.textContent = 'Checking...';
-
-      google.script.run
-        .withSuccessHandler(function(result) {
-          if (!result.success) {
-            output.textContent = result.message;
-            return;
-          }
-          if (result.doomed.length === 0) {
-            output.textContent = 'Nothing would be pruned: all ' + result.considered + ' snapshot(s) are within the policy.';
-            return;
-          }
-          const names = result.doomed.slice(0, 5).map(function(s) { return s.name; }).join(', ');
-          const extra = result.doomed.length > 5 ? ' and ' + (result.doomed.length - 5) + ' more' : '';
-          output.textContent = result.doomed.length + ' snapshot(s) would be deleted (' + names + extra +
-            '), ' + result.kept + ' kept.';
-        })
-        .withFailureHandler(handleError)
-        .previewRetentionPolicy(readRetentionPolicy());
+    function previewRetention() {
+      callServer('previewRetentionPolicy', [readRetentionForm()], result => {
+        const output = document.getElementById('retention-result');
+        if (!result || !result.success) {
+          output.textContent = (result && result.message) || 'The preview failed.';
+          return;
+        }
+        if (!result.doomed.length) {
+          output.textContent = 'Nothing would be deleted: all ' + plural(result.considered, 'snapshot') + ' are within the policy.';
+          return;
+        }
+        const names = result.doomed.slice(0, 5).map(item => item.name).join(', ');
+        output.textContent = plural(result.doomed.length, 'snapshot') + ' would be deleted (' + names + (result.doomed.length > 5 ? ' and ' + (result.doomed.length - 5) + ' more' : '') + '); ' + result.kept + ' kept.';
+      }, document.getElementById('retention-preview'));
     }
 
-    function runRetentionPolicy() {
-      const output = document.getElementById('retention-result');
-      output.textContent = 'Applying… confirm the prompt in the spreadsheet window.';
-
-      google.script.run
-        .withSuccessHandler(function(result) {
-          output.textContent = result.message;
-          showAlert(result.message, result.success ? 'success' : 'info');
-          loadSnapshots();
-        })
-        .withFailureHandler(handleError)
-        .applyRetentionPolicy({ confirm: true });
+    function askApplyRetention() {
+      callServer('previewRetentionPolicy', [], result => {
+        const output = document.getElementById('retention-result');
+        if (!result || !result.success) {
+          output.textContent = (result && result.message) || 'The preview failed.';
+          return;
+        }
+        if (!result.doomed.length) {
+          output.textContent = 'Nothing to delete: all ' + plural(result.considered, 'snapshot') + ' are within the saved policy.';
+          return;
+        }
+        document.getElementById('retention-confirm').innerHTML = '<div class="confirm-box">Delete ' + plural(result.doomed.length, 'snapshot') + ' now and keep ' + result.kept + '? This uses the saved policy and cannot be undone.' +
+          '<div class="btn-group"><button class="btn btn-danger btn-small" onclick="confirmApplyRetention(this)">Delete them</button>' +
+          '<button class="btn btn-secondary btn-small" onclick="document.getElementById(\'retention-confirm\').innerHTML = \'\'">Cancel</button></div></div>';
+      }, document.getElementById('retention-apply'));
     }
 
-    document.addEventListener('DOMContentLoaded', function() {
-      loadSelectionInfo();
-      loadAvailableSheets();
-      loadSnapshots();
-      loadRetentionPolicy();
-    });
+    function confirmApplyRetention(button) {
+      callServer('applyRetentionPolicy', [{ confirmed: true }], result => {
+        document.getElementById('retention-confirm').innerHTML = '';
+        document.getElementById('retention-result').textContent = result.message;
+        showMessage(result.message, result.success ? 'success' : 'error');
+        loadSnapshots();
+      }, button);
+    }
+
+    initScheduleSelects();
+    updateScheduleForm();
+    callServer('getSidebarData', [], applySidebarData, null);
   </script>
 </body>
 </html>

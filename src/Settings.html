@@ -5,7 +5,11 @@
   <meta charset="utf-8">
   <title>SheetScribe Settings</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -13,207 +17,221 @@
       line-height: 1.4;
       color: #333;
       background-color: #f8f9fa;
-    }
-
-    .container { padding: 16px; max-width: 100%; }
-
-    .header {
-      background: linear-gradient(135deg, #4285f4 0%, #34a853 100%);
-      color: white;
       padding: 16px;
-      margin: -16px -16px 20px -16px;
-      text-align: center;
-      box-shadow: 0 2px 10px rgba(66, 133, 244, 0.3);
     }
 
-    .header h1 { font-size: 18px; font-weight: 500; margin-bottom: 4px; }
-    .header p { font-size: 12px; opacity: 0.9; }
+    [hidden] {
+      display: none !important;
+    }
 
-    .card {
-      background: white;
-      border: 1px solid #e0e0e0;
+    .panel {
+      background-color: white;
+      padding: 12px;
       border-radius: 8px;
-      padding: 16px;
-      margin-bottom: 16px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      margin-bottom: 12px;
     }
 
-    .card-title { font-weight: 600; color: #3c4043; margin-bottom: 12px; font-size: 13px; }
+    .panel h4 {
+      color: #1a73e8;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
 
-    .form-group { margin-bottom: 14px; }
-    .form-group:last-child { margin-bottom: 0; }
+    label {
+      display: block;
+      font-weight: 500;
+      color: #3c4043;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
 
-    label { display: block; margin-bottom: 4px; font-weight: 500; color: #3c4043; font-size: 12px; }
-
-    .checkbox-row { display: flex; align-items: flex-start; gap: 8px; }
-    .checkbox-row input[type="checkbox"] { margin-top: 2px; }
-    .checkbox-row label { margin-bottom: 0; cursor: pointer; }
+    label.check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: normal;
+      cursor: pointer;
+      margin-bottom: 6px;
+    }
 
     input[type="number"] {
-      width: 100%;
-      padding: 8px 12px;
+      width: 120px;
+      padding: 6px 8px;
       border: 1px solid #dadce0;
       border-radius: 6px;
       font-size: 13px;
-      background-color: white;
+      font-family: inherit;
     }
 
-    input:focus { outline: none; border-color: #4285f4; box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.1); }
+    input:focus {
+      outline: none;
+      border-color: #1a73e8;
+      box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.15);
+    }
 
-    .hint { font-size: 11px; color: #5f6368; margin-top: 3px; }
+    .hint {
+      font-size: 11px;
+      color: #5f6368;
+      margin-top: 2px;
+    }
+
+    .message {
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+
+    .message.success {
+      background-color: #e6f4ea;
+      color: #137333;
+      border: 1px solid #ceead6;
+    }
+
+    .message.error {
+      background-color: #fce8e6;
+      color: #c5221f;
+      border: 1px solid #f6c7c3;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
 
     .btn {
-      background: #4285f4;
-      color: white;
+      padding: 8px 16px;
       border: none;
-      padding: 10px 16px;
       border-radius: 6px;
       font-size: 13px;
       font-weight: 500;
       cursor: pointer;
-      width: 100%;
+      font-family: inherit;
     }
-    .btn:hover { background: #3367d6; }
-    .btn:disabled { background: #f1f3f4; color: #5f6368; cursor: not-allowed; }
 
-    .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 12px; }
-    .alert-success { background: #e6f4ea; color: #137333; }
-    .alert-error { background: #fce8e6; color: #d93025; }
+    .btn-primary {
+      background-color: #1a73e8;
+      color: white;
+    }
 
-    .loading { text-align: center; color: #5f6368; padding: 8px; font-size: 12px; }
+    .btn-primary:hover {
+      background-color: #1557b0;
+    }
+
+    .btn-secondary {
+      background-color: #f1f3f4;
+      color: #3c4043;
+    }
+
+    .btn:disabled {
+      background-color: #f1f3f4;
+      color: #9aa0a6;
+      cursor: not-allowed;
+    }
+
+    .loading {
+      color: #5f6368;
+      text-align: center;
+      padding: 24px;
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>⚙️ SheetScribe Settings</h1>
-      <p>Stored with this spreadsheet</p>
+  <div id="message" class="message" role="status" hidden></div>
+  <div id="loading" class="loading">Loading settings…</div>
+
+  <form id="settings-form" novalidate hidden>
+    <div class="panel">
+      <h4>Snapshots</h4>
+      <label class="check"><input type="checkbox" id="include-formatting"> Include formatting in new snapshots</label>
+      <p class="hint">Formatting makes snapshot sheets easier to read when you view them; comparisons only use the values.</p>
     </div>
 
-    <div id="alert-host"></div>
-
-    <div class="card">
-      <div class="card-title">Snapshots</div>
-      <div class="form-group">
-        <div class="checkbox-row">
-          <input type="checkbox" id="default-include-formatting" disabled>
-          <label for="default-include-formatting">Include formatting by default</label>
-        </div>
-        <div class="hint">Used when a snapshot is taken without an explicit formatting choice.</div>
-      </div>
-      <div class="form-group">
-        <label for="auto-cleanup-days">Clean-up age (days)</label>
-        <input type="number" id="auto-cleanup-days" min="1" max="365" step="1" disabled>
-        <div class="hint">"Clean Old Snapshots" deletes snapshots older than this many days.</div>
-      </div>
-      <div class="form-group">
-        <label for="max-auto-snapshots">Max auto-snapshots to keep</label>
-        <input type="number" id="max-auto-snapshots" min="1" max="100" step="1" disabled>
-        <div class="hint">Older auto-generated snapshots beyond this count are removed after each scheduled run.</div>
-      </div>
+    <div class="panel">
+      <h4>Comparison defaults</h4>
+      <label class="check"><input type="checkbox" id="header-row"> The first row is a header</label>
+      <label class="check"><input type="checkbox" id="case-sensitive"> Case sensitive</label>
+      <label class="check"><input type="checkbox" id="ignore-whitespace"> Ignore extra spaces</label>
+      <label class="check"><input type="checkbox" id="only-changes"> List only changed rows in the comparison sheet</label>
     </div>
 
-    <div class="card">
-      <div class="card-title">Comparison Defaults</div>
-      <div class="form-group">
-        <div class="checkbox-row">
-          <input type="checkbox" id="comparison-case-sensitive" disabled>
-          <label for="comparison-case-sensitive">Case-sensitive comparison</label>
-        </div>
-      </div>
-      <div class="form-group">
-        <div class="checkbox-row">
-          <input type="checkbox" id="comparison-ignore-whitespace" disabled>
-          <label for="comparison-ignore-whitespace">Ignore leading/trailing whitespace</label>
-        </div>
-        <div class="hint">Defaults for snapshot comparisons; the sidebar's checkboxes override them per run.</div>
-      </div>
+    <div class="panel">
+      <h4>Clean up</h4>
+      <label for="cleanup-days">Delete snapshots older than (days)</label>
+      <input type="number" id="cleanup-days" min="1" max="3650" step="1">
+      <p class="hint">Used by Clean Old Snapshots in the menu and the Schedule tab. 1 to 3650.</p>
     </div>
 
-    <div class="form-group">
-      <button class="btn" id="save-btn" onclick="save()" disabled>Save Settings</button>
-      <div class="loading" id="status">Loading current settings…</div>
+    <div class="buttons">
+      <button type="button" class="btn btn-secondary" onclick="google.script.host.close()">Cancel</button>
+      <button type="submit" id="save-button" class="btn btn-primary">Save</button>
     </div>
-  </div>
+  </form>
 
   <script>
-    function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-
-    function showAlert(message, type) {
-      var host = document.getElementById('alert-host');
-      host.innerHTML = '<div class="alert alert-' + type + '">' + escapeHtml(message) + '</div>';
-      setTimeout(function() { host.innerHTML = ''; }, 5000);
+    function showMessage(text, type) {
+      const box = document.getElementById('message');
+      box.textContent = text;
+      box.className = 'message ' + type;
+      box.hidden = false;
     }
 
-    function setEnabled(enabled) {
-      ['default-include-formatting', 'auto-cleanup-days', 'max-auto-snapshots',
-       'comparison-case-sensitive', 'comparison-ignore-whitespace', 'save-btn'].forEach(function(id) {
-        document.getElementById(id).disabled = !enabled;
-      });
+    function fillForm(settings) {
+      document.getElementById('include-formatting').checked = settings.includeFormatting;
+      document.getElementById('header-row').checked = settings.headerRow;
+      document.getElementById('case-sensitive').checked = settings.caseSensitive;
+      document.getElementById('ignore-whitespace').checked = settings.ignoreWhitespace;
+      document.getElementById('only-changes').checked = settings.showOnlyChanges;
+      document.getElementById('cleanup-days').value = settings.cleanupDays;
+      document.getElementById('loading').hidden = true;
+      document.getElementById('settings-form').hidden = false;
     }
 
-    function load() {
-      google.script.run
-        .withSuccessHandler(function(settings) {
-          document.getElementById('default-include-formatting').checked = !!settings.defaultIncludeFormatting;
-          document.getElementById('auto-cleanup-days').value = Number(settings.autoCleanupDays) || 30;
-          document.getElementById('max-auto-snapshots').value = Number(settings.maxAutoSnapshots) || 10;
-          document.getElementById('comparison-case-sensitive').checked = !!settings.comparisonCaseSensitive;
-          document.getElementById('comparison-ignore-whitespace').checked = !!settings.comparisonIgnoreWhitespace;
-          setEnabled(true);
-          document.getElementById('status').textContent = '';
-        })
-        .withFailureHandler(function(err) {
-          document.getElementById('status').textContent = '';
-          showAlert('Could not load settings: ' + err.message, 'error');
-        })
-        .getSettings();
-    }
-
-    function save() {
-      var cleanupDays = parseInt(document.getElementById('auto-cleanup-days').value, 10);
-      var maxAuto = parseInt(document.getElementById('max-auto-snapshots').value, 10);
-
-      if (isNaN(cleanupDays) || cleanupDays < 1 || cleanupDays > 365) {
-        showAlert('Clean-up age must be between 1 and 365 days', 'error');
-        return;
-      }
-      if (isNaN(maxAuto) || maxAuto < 1 || maxAuto > 100) {
-        showAlert('Max auto-snapshots must be between 1 and 100', 'error');
-        return;
-      }
-
-      var payload = {
-        defaultIncludeFormatting: document.getElementById('default-include-formatting').checked,
-        autoCleanupDays: cleanupDays,
-        maxAutoSnapshots: maxAuto,
-        comparisonCaseSensitive: document.getElementById('comparison-case-sensitive').checked,
-        comparisonIgnoreWhitespace: document.getElementById('comparison-ignore-whitespace').checked
+    function readForm() {
+      return {
+        includeFormatting: document.getElementById('include-formatting').checked,
+        headerRow: document.getElementById('header-row').checked,
+        caseSensitive: document.getElementById('case-sensitive').checked,
+        ignoreWhitespace: document.getElementById('ignore-whitespace').checked,
+        showOnlyChanges: document.getElementById('only-changes').checked,
+        cleanupDays: document.getElementById('cleanup-days').value
       };
+    }
 
-      var btn = document.getElementById('save-btn');
-      btn.disabled = true;
-      btn.textContent = 'Saving…';
-
+    function saveForm(event) {
+      event.preventDefault();
+      const button = document.getElementById('save-button');
+      button.disabled = true;
+      button.textContent = 'Saving…';
       google.script.run
-        .withSuccessHandler(function(result) {
-          btn.disabled = false;
-          btn.textContent = 'Save Settings';
+        .withSuccessHandler(result => {
+          button.disabled = false;
+          button.textContent = 'Save';
           if (result && result.success) {
-            showAlert(result.message || 'Settings saved', 'success');
+            fillForm(result.settings);
+            showMessage('Settings saved. Reopen the sidebar to use the new defaults there.', 'success');
           } else {
-            showAlert((result && result.message) || 'Save failed', 'error');
+            showMessage((result && result.message) || 'The settings were not saved.', 'error');
           }
         })
-        .withFailureHandler(function(err) {
-          btn.disabled = false;
-          btn.textContent = 'Save Settings';
-          showAlert('Save failed: ' + err.message, 'error');
+        .withFailureHandler(error => {
+          button.disabled = false;
+          button.textContent = 'Save';
+          showMessage((error && error.message) || String(error), 'error');
         })
-        .saveSettings(payload);
+        .saveSettings(readForm());
     }
 
-    load();
+    document.getElementById('settings-form').addEventListener('submit', saveForm);
+    google.script.run
+      .withSuccessHandler(fillForm)
+      .withFailureHandler(error => {
+        document.getElementById('loading').hidden = true;
+        showMessage('Could not load the settings: ' + ((error && error.message) || error), 'error');
+      })
+      .getSettings();
   </script>
 </body>
 </html>
