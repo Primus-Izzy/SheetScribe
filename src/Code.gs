@@ -114,8 +114,11 @@ function takeSnapshot(snapshotData) {
     
     snapshotSheet.getRange(1, 1, numRows, numCols).setValues(values);
     
-    // Copy formatting if requested
-    if (snapshotData.includeFormatting !== false) {
+    // Copy formatting if requested (falls back to the saved default setting)
+    const includeFormatting = (snapshotData.includeFormatting === undefined || snapshotData.includeFormatting === null)
+      ? getSettings().defaultIncludeFormatting
+      : snapshotData.includeFormatting !== false;
+    if (includeFormatting) {
       try {
         range.copyTo(snapshotSheet.getRange(1, 1), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
       } catch (formatError) {
@@ -253,7 +256,331 @@ function deleteSnapshot(snapshotId) {
   }
 }
 
+/**
+ * Reads the stored data of a snapshot sheet.
+ *
+ * Row 1 of a snapshot sheet is the metadata header SheetScribe writes, so the
+ * captured values start at row 2. The recorded row and column counts are used
+ * rather than getLastRow/getLastColumn, because the metadata header is four
+ * cells wide and would otherwise widen a narrower snapshot.
+ * @param {Object} metadata - Snapshot metadata row
+ * @return {Array<Array>} The captured values
+ */
+function readSnapshotValues_(metadata) {
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = spreadsheet.getSheetByName(metadata.snapshotid);
+
+  if (!sheet) {
+    throw new Error(`The sheet holding snapshot "${metadata.name || metadata.snapshotid}" no longer exists.`);
+  }
+
+  const rowCount = parseInt(metadata.rowcount, 10);
+  const columnCount = parseInt(metadata.columncount, 10);
+
+  if (!rowCount || !columnCount || rowCount < 1 || columnCount < 1) {
+    throw new Error('This snapshot has no recorded size, so it cannot be read back.');
+  }
+
+  // One batched read of the whole snapshot.
+  return sheet.getRange(2, 1, rowCount, columnCount).getValues();
+}
+
+/**
+ * Finds a snapshot's metadata by ID.
+ * @param {string} snapshotId - Snapshot ID
+ * @return {Object|null} Metadata object or null
+ */
+function findSnapshotMetadata_(snapshotId) {
+  const result = getSnapshots();
+  if (!result.success) return null;
+  return result.snapshots.filter(function(s) { return s.snapshotid === snapshotId; })[0] || null;
+}
+
+/**
+ * Restores a sheet to the state captured in a snapshot.
+ *
+ * Before anything is overwritten the user must answer YES to a confirmation
+ * naming the target sheet, the range and the row count, and a safety snapshot of
+ * the current contents is taken first so the restore itself can be undone.
+ * @param {string} snapshotId - Snapshot to restore
+ * @param {Object} [options] - {skipSafetySnapshot: boolean, confirmed: boolean}
+ * @return {Object} Result object
+ */
+function restoreSnapshot(snapshotId, options) {
+  try {
+    const settings = options || {};
+    const metadata = findSnapshotMetadata_(snapshotId);
+
+    if (!metadata) {
+      return { success: false, message: 'Snapshot not found.' };
+    }
+
+    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    const targetSheet = spreadsheet.getSheetByName(metadata.sourcesheet);
+
+    if (!targetSheet) {
+      return {
+        success: false,
+        message: `The sheet this snapshot came from ("${metadata.sourcesheet}") no longer exists, so there is nothing to restore into.`
+      };
+    }
+
+    const values = readSnapshotValues_(metadata);
+    const rowCount = values.length;
+    const columnCount = values[0].length;
+
+    // Where the snapshot came from: restore into the same top-left corner.
+    const anchor = targetSheet.getRange(metadata.sourcerange);
+    const targetRange = targetSheet.getRange(anchor.getRow(), anchor.getColumn(), rowCount, columnCount);
+    const targetNotation = targetRange.getA1Notation();
+
+    const ui = SpreadsheetApp.getUi();
+    const question =
+      `Restore "${metadata.name}" (taken ${metadata.createddate}) into sheet "${metadata.sourcesheet}"?\n\n` +
+      `This overwrites ${targetNotation} — ${rowCount} row(s) x ${columnCount} column(s) — with the snapshot's values.\n\n` +
+      (settings.skipSafetySnapshot === true
+        ? 'No safety snapshot will be taken first.\n\n'
+        : 'A safety snapshot of the current contents will be taken first, so this can be undone.\n\n') +
+      'Restore now?';
+
+    const response = ui.alert('SheetScribe: restore to a point in time', question, ui.ButtonSet.YES_NO);
+
+    if (response !== ui.Button.YES) {
+      return { success: false, cancelled: true, message: 'Cancelled. Nothing was restored.' };
+    }
+
+    let safetySnapshotId = null;
+    if (settings.skipSafetySnapshot !== true) {
+      const safety = takeSnapshot({
+        name: `Before restore of ${metadata.name}`,
+        description: `Automatic safety snapshot taken before restoring snapshot ${snapshotId}`,
+        sourceSheet: metadata.sourcesheet,
+        range: targetNotation,
+        includeFormatting: true,
+        autoGenerated: false,
+        triggerType: 'Pre-restore',
+        tags: 'pre-restore'
+      });
+
+      if (!safety.success) {
+        return {
+          success: false,
+          message: 'The safety snapshot failed, so nothing was restored: ' + safety.message
+        };
+      }
+      safetySnapshotId = safety.snapshotId;
+    }
+
+    // One batched write for the whole restored block.
+    targetRange.setValues(values);
+
+    return {
+      success: true,
+      message: `Restored ${rowCount} row(s) x ${columnCount} column(s) into ${metadata.sourcesheet}!${targetNotation}.` +
+        (safetySnapshotId ? ' A safety snapshot of the previous contents was taken first.' : ''),
+      restoredRows: rowCount,
+      restoredColumns: columnCount,
+      targetSheet: metadata.sourcesheet,
+      targetRange: targetNotation,
+      safetySnapshotId: safetySnapshotId
+    };
+
+  } catch (error) {
+    console.error('Error restoring snapshot:', error);
+    return { success: false, message: 'Failed to restore snapshot: ' + error.message };
+  }
+}
+
+/**
+ * Builds a list of only the cells that differ between two captured grids.
+ * @param {Array<Array>} data1 - Values from the older snapshot
+ * @param {Array<Array>} data2 - Values from the newer snapshot
+ * @param {Object} options - {caseSensitive, ignoreWhitespace}
+ * @return {Object} {cells: Array, summary: Object}
+ */
+function generateChangedCells_(data1, data2, options) {
+  const caseSensitive = options && options.caseSensitive !== false;
+  const ignoreWhitespace = !!(options && options.ignoreWhitespace);
+
+  const maxRows = Math.max(data1.length, data2.length);
+  const maxCols = Math.max(
+    data1.length > 0 ? data1[0].length : 0,
+    data2.length > 0 ? data2[0].length : 0
+  );
+
+  const cells = [];
+  let added = 0;
+  let removed = 0;
+  let modified = 0;
+
+  for (let row = 0; row < maxRows; row++) {
+    const row1 = data1[row] || null;
+    const row2 = data2[row] || null;
+
+    for (let col = 0; col < maxCols; col++) {
+      const val1 = row1 ? (row1[col] === undefined ? '' : row1[col]) : '';
+      const val2 = row2 ? (row2[col] === undefined ? '' : row2[col]) : '';
+
+      let str1 = String(val1);
+      let str2 = String(val2);
+
+      if (!caseSensitive) {
+        str1 = str1.toLowerCase();
+        str2 = str2.toLowerCase();
+      }
+      if (ignoreWhitespace) {
+        str1 = str1.trim();
+        str2 = str2.trim();
+      }
+
+      if (str1 === str2) continue;
+
+      let status;
+      if (!row1) {
+        status = 'Added';
+        added++;
+      } else if (!row2) {
+        status = 'Removed';
+        removed++;
+      } else {
+        status = 'Modified';
+        modified++;
+      }
+
+      cells.push({
+        row: row + 1,
+        col: col + 1,
+        cell: snapshotCellNotation_(row + 1, col + 1),
+        before: val1,
+        after: val2,
+        status: status
+      });
+    }
+  }
+
+  return {
+    cells: cells,
+    summary: {
+      changedCells: cells.length,
+      addedCells: added,
+      removedCells: removed,
+      modifiedCells: modified
+    }
+  };
+}
+
+/**
+ * A1 notation for a cell inside a captured grid, relative to its top-left.
+ * @param {number} row - 1-based row within the snapshot
+ * @param {number} col - 1-based column within the snapshot
+ * @return {string} e.g. "C4"
+ */
+function snapshotCellNotation_(row, col) {
+  let letters = '';
+  let remaining = col;
+
+  while (remaining > 0) {
+    const modulo = (remaining - 1) % 26;
+    letters = String.fromCharCode(65 + modulo) + letters;
+    remaining = Math.floor((remaining - modulo) / 26);
+  }
+
+  return letters + row;
+}
+
+/**
+ * Compares two snapshots and reports only the cells that actually changed,
+ * one row per changed cell, highlighted by the kind of change.
+ * @param {string} snapshot1Id - Older snapshot
+ * @param {string} snapshot2Id - Newer snapshot
+ * @param {Object} comparisonOptions - {caseSensitive, ignoreWhitespace}
+ * @return {Object} Result object
+ */
+function compareSnapshotChangedCells(snapshot1Id, snapshot2Id, comparisonOptions) {
+  try {
+    const meta1 = findSnapshotMetadata_(snapshot1Id);
+    const meta2 = findSnapshotMetadata_(snapshot2Id);
+
+    if (!meta1 || !meta2) {
+      return { success: false, message: 'One or both snapshots could not be found.' };
+    }
+
+    const data1 = readSnapshotValues_(meta1);
+    const data2 = readSnapshotValues_(meta2);
+
+    const savedSettings = getSettings();
+    const mergedOptions = Object.assign({
+      caseSensitive: savedSettings.comparisonCaseSensitive,
+      ignoreWhitespace: savedSettings.comparisonIgnoreWhitespace
+    }, comparisonOptions || {});
+
+    const diff = generateChangedCells_(data1, data2, mergedOptions);
+
+    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    const diffId = `${DIFF_PREFIX}cells_${new Date().getTime()}`;
+    const diffSheet = spreadsheet.insertSheet(diffId);
+
+    const rows = [];
+    rows.push([`Changed cells: ${meta1.name} vs ${meta2.name}`, '', '', '', '']);
+    rows.push([`Generated`, new Date().toLocaleString(), '', '', '']);
+    rows.push([`Changed cells`, diff.summary.changedCells, `Modified`, diff.summary.modifiedCells, '']);
+    rows.push([`Added`, diff.summary.addedCells, `Removed`, diff.summary.removedCells, '']);
+    rows.push(['', '', '', '', '']);
+    rows.push(['Cell', 'Row', 'Column', 'Before', 'After']);
+
+    const headerRows = rows.length;
+
+    diff.cells.forEach(function(change) {
+      rows.push([change.cell, change.row, change.col, change.before, change.after]);
+    });
+
+    if (diff.cells.length === 0) {
+      rows.push(['No cells differ between these two snapshots.', '', '', '', '']);
+    }
+
+    // One batched write for values, one for backgrounds.
+    const range = diffSheet.getRange(1, 1, rows.length, 5);
+    range.setValues(rows);
+
+    const backgrounds = rows.map(function(_, index) {
+      if (index === 0) return ['#4285f4', '#ffffff', '#ffffff', '#ffffff', '#ffffff'];
+      if (index === headerRows - 1) return ['#e8f0fe', '#e8f0fe', '#e8f0fe', '#e8f0fe', '#e8f0fe'];
+      if (index < headerRows) return ['#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'];
+
+      const change = diff.cells[index - headerRows];
+      if (!change) return ['#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'];
+
+      const colour = change.status === 'Added' ? '#d4edda'
+        : (change.status === 'Removed' ? '#f8d7da' : '#fff3cd');
+      return ['#ffffff', '#ffffff', '#ffffff', colour, colour];
+    });
+
+    range.setBackgrounds(backgrounds);
+    diffSheet.getRange(1, 1, 1, 5).setFontWeight('bold').setFontColor('white');
+    diffSheet.getRange(headerRows, 1, 1, 5).setFontWeight('bold');
+    diffSheet.setFrozenRows(headerRows);
+    diffSheet.autoResizeColumns(1, 5);
+
+    SpreadsheetApp.setActiveSheet(diffSheet);
+
+    return {
+      success: true,
+      message: `${diff.summary.changedCells} cell(s) differ between these snapshots.`,
+      diffSheetName: diffId,
+      summary: diff.summary
+    };
+
+  } catch (error) {
+    console.error('Error comparing changed cells:', error);
+    return { success: false, message: 'Failed to compare snapshots: ' + error.message };
+  }
+}
+
 function compareSnapshots(snapshot1Id, snapshot2Id, comparisonOptions) {
+  if (comparisonOptions && comparisonOptions.changedCellsOnly === true) {
+    return compareSnapshotChangedCells(snapshot1Id, snapshot2Id, comparisonOptions);
+  }
+
   try {
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     
@@ -277,8 +604,13 @@ function compareSnapshots(snapshot1Id, snapshot2Id, comparisonOptions) {
     const diffId = `${DIFF_PREFIX}${new Date().getTime()}`;
     const diffSheet = spreadsheet.insertSheet(diffId);
     
-    // Prepare diff results
-    const diffResult = generateDiff(data1, data2, comparisonOptions);
+    // Prepare diff results (saved settings provide defaults; explicit options win)
+    const savedSettings = getSettings();
+    const mergedOptions = Object.assign({
+      caseSensitive: savedSettings.comparisonCaseSensitive,
+      ignoreWhitespace: savedSettings.comparisonIgnoreWhitespace
+    }, comparisonOptions || {});
+    const diffResult = generateDiff(data1, data2, mergedOptions);
     
     // Write header information
     const headerInfo = [
@@ -300,16 +632,28 @@ function compareSnapshots(snapshot1Id, snapshot2Id, comparisonOptions) {
     // Write diff data
     if (diffResult.diffData.length > 0) {
       const numCols = diffResult.diffData[0].length;
-      diffSheet.getRange(startRow, 1, diffResult.diffData.length, numCols).setValues(diffResult.diffData);
-      
-      // Apply formatting
+      const diffRange = diffSheet.getRange(startRow, 1, diffResult.diffData.length, numCols);
+      diffRange.setValues(diffResult.diffData);
+
+      // Apply formatting in two batched writes rather than two API calls per changed cell
+      const backgrounds = diffResult.diffData.map(row => row.map(() => null));
+      const fontColors = diffResult.diffData.map(row => row.map(() => null));
+
       diffResult.formatting.forEach(format => {
-        const range = diffSheet.getRange(startRow + format.row, format.col + 1);
-        range.setBackground(format.backgroundColor);
+        if (format.row < 0 || format.row >= backgrounds.length) {
+          return;
+        }
+        if (format.col < 0 || format.col >= numCols) {
+          return;
+        }
+        backgrounds[format.row][format.col] = format.backgroundColor;
         if (format.fontColor) {
-          range.setFontColor(format.fontColor);
+          fontColors[format.row][format.col] = format.fontColor;
         }
       });
+
+      diffRange.setBackgrounds(backgrounds);
+      diffRange.setFontColors(fontColors);
     }
     
     // Auto-resize columns
@@ -590,12 +934,21 @@ function autoSnapshotTrigger() {
     };
     
     takeSnapshot(snapshotData);
-    
-    // Clean old snapshots if configured
-    if (config.maxSnapshots && config.maxSnapshots > 0) {
-      cleanOldAutoSnapshots(config.maxSnapshots);
+
+    // A retention policy, once enabled, governs pruning for every snapshot it
+    // covers. Without one, fall back to the older "keep N auto snapshots" rule.
+    const policy = getRetentionPolicy();
+    if (policy.enabled) {
+      applyRetentionPolicy();
+    } else {
+      const maxSnapshots = (config.maxSnapshots && config.maxSnapshots > 0)
+        ? config.maxSnapshots
+        : getSettings().maxAutoSnapshots;
+      if (maxSnapshots > 0) {
+        cleanOldAutoSnapshots(maxSnapshots);
+      }
     }
-    
+
   } catch (error) {
     console.error('Error in auto-snapshot trigger:', error);
   }
@@ -619,12 +972,221 @@ function cleanOldAutoSnapshots(keepCount) {
   }
 }
 
+/**
+ * Retention policy
+ *
+ * A retention policy prunes snapshots automatically: keep at most N snapshots,
+ * and/or drop anything older than N days. It runs after every scheduled
+ * snapshot, and can be run on demand from the sidebar.
+ */
+
+const RETENTION_POLICY_KEY = 'SS_RETENTION_POLICY';
+
+/**
+ * Reads the stored retention policy.
+ * @return {Object} {enabled, maxSnapshots, maxAgeDays, includeManual}
+ */
+function getRetentionPolicy() {
+  const defaults = { enabled: false, maxSnapshots: 20, maxAgeDays: 90, includeManual: false };
+
+  try {
+    const raw = PropertiesService.getDocumentProperties().getProperty(RETENTION_POLICY_KEY);
+    if (!raw) return defaults;
+
+    const stored = JSON.parse(raw);
+    return {
+      enabled: stored.enabled === true,
+      maxSnapshots: parseInt(stored.maxSnapshots, 10) > 0 ? parseInt(stored.maxSnapshots, 10) : 0,
+      maxAgeDays: parseInt(stored.maxAgeDays, 10) > 0 ? parseInt(stored.maxAgeDays, 10) : 0,
+      includeManual: stored.includeManual === true
+    };
+  } catch (error) {
+    console.error('Error reading retention policy:', error);
+    return defaults;
+  }
+}
+
+/**
+ * Saves the retention policy.
+ * @param {Object} policy - {enabled, maxSnapshots, maxAgeDays, includeManual}
+ * @return {Object} Result object
+ */
+function saveRetentionPolicy(policy) {
+  try {
+    const next = {
+      enabled: policy && policy.enabled === true,
+      maxSnapshots: policy && parseInt(policy.maxSnapshots, 10) > 0 ? parseInt(policy.maxSnapshots, 10) : 0,
+      maxAgeDays: policy && parseInt(policy.maxAgeDays, 10) > 0 ? parseInt(policy.maxAgeDays, 10) : 0,
+      includeManual: policy && policy.includeManual === true
+    };
+
+    if (next.enabled && next.maxSnapshots === 0 && next.maxAgeDays === 0) {
+      return { success: false, message: 'A retention policy needs either a maximum number of snapshots or a maximum age.' };
+    }
+
+    PropertiesService.getDocumentProperties().setProperty(RETENTION_POLICY_KEY, JSON.stringify(next));
+
+    return { success: true, message: 'Retention policy saved.', policy: next };
+
+  } catch (error) {
+    console.error('Error saving retention policy:', error);
+    return { success: false, message: 'Failed to save retention policy: ' + error.message };
+  }
+}
+
+/**
+ * Works out which snapshots the current policy would remove, without removing
+ * anything.
+ * @param {Object} [policy] - Policy to test; the stored one is used if omitted
+ * @return {Object} {success, policy, doomed: Array, kept: number}
+ */
+function previewRetentionPolicy(policy) {
+  try {
+    const active = policy || getRetentionPolicy();
+    const listed = getSnapshots();
+
+    if (!listed.success) {
+      return { success: false, message: listed.message };
+    }
+
+    const candidates = listed.snapshots.filter(function(snapshot) {
+      return active.includeManual === true || snapshot.autogenerated === true || snapshot.autogenerated === 'TRUE';
+    });
+
+    // getSnapshots already sorts newest first.
+    const doomed = [];
+
+    if (active.maxAgeDays > 0) {
+      const cutoff = new Date(Date.now() - active.maxAgeDays * 24 * 60 * 60 * 1000);
+      candidates.forEach(function(snapshot) {
+        if (new Date(snapshot.createddate) < cutoff) doomed.push(snapshot);
+      });
+    }
+
+    if (active.maxSnapshots > 0) {
+      candidates.slice(active.maxSnapshots).forEach(function(snapshot) {
+        if (doomed.indexOf(snapshot) === -1) doomed.push(snapshot);
+      });
+    }
+
+    return {
+      success: true,
+      policy: active,
+      doomed: doomed.map(function(snapshot) {
+        return { snapshotId: snapshot.snapshotid, name: snapshot.name, createdDate: String(snapshot.createddate) };
+      }),
+      considered: candidates.length,
+      kept: candidates.length - doomed.length
+    };
+
+  } catch (error) {
+    console.error('Error previewing retention policy:', error);
+    return { success: false, message: 'Failed to preview retention policy: ' + error.message };
+  }
+}
+
+/**
+ * Applies the retention policy.
+ * @param {Object} [options] - {confirm: boolean} — confirm:true asks the user
+ *     YES/NO first, naming the snapshots and counts. The scheduled path passes
+ *     nothing and runs silently.
+ * @return {Object} Result object
+ */
+function applyRetentionPolicy(options) {
+  try {
+    const settings = options || {};
+    const policy = getRetentionPolicy();
+
+    if (!policy.enabled) {
+      return { success: false, message: 'No retention policy is enabled.' };
+    }
+
+    const preview = previewRetentionPolicy(policy);
+    if (!preview.success) return preview;
+
+    if (preview.doomed.length === 0) {
+      return { success: true, deletedCount: 0, message: 'Nothing to prune: every snapshot is within the policy.' };
+    }
+
+    if (settings.confirm === true) {
+      const ui = SpreadsheetApp.getUi();
+      const names = preview.doomed.slice(0, 12).map(function(s) { return `${s.name} (${s.createdDate})`; }).join('\n  ');
+      const extra = preview.doomed.length > 12 ? `\n  ...and ${preview.doomed.length - 12} more` : '';
+
+      const response = ui.alert(
+        'SheetScribe: apply retention policy',
+        `Delete ${preview.doomed.length} snapshot(s), keeping ${preview.kept}?\n\n` +
+        `Each deleted snapshot removes its hidden sheet and its metadata row. This cannot be undone.\n\n` +
+        `To delete:\n  ${names}${extra}\n\nDelete them now?`,
+        ui.ButtonSet.YES_NO
+      );
+
+      if (response !== ui.Button.YES) {
+        return { success: false, cancelled: true, message: 'Cancelled. No snapshots were deleted.' };
+      }
+    }
+
+    const deleted = deleteSnapshots_(preview.doomed.map(function(s) { return s.snapshotId; }));
+
+    return {
+      success: true,
+      deletedCount: deleted,
+      keptCount: preview.kept,
+      message: `Pruned ${deleted} snapshot(s); ${preview.kept} kept.`
+    };
+
+  } catch (error) {
+    console.error('Error applying retention policy:', error);
+    return { success: false, message: 'Failed to apply retention policy: ' + error.message };
+  }
+}
+
+/**
+ * Deletes several snapshots, rewriting the metadata sheet in one batched write
+ * rather than deleting a row per snapshot.
+ * @param {Array<string>} snapshotIds - Snapshot IDs to remove
+ * @return {number} How many snapshot sheets were removed
+ */
+function deleteSnapshots_(snapshotIds) {
+  if (!snapshotIds || snapshotIds.length === 0) return 0;
+
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const doomed = {};
+  snapshotIds.forEach(function(id) { doomed[id] = true; });
+
+  let removed = 0;
+  snapshotIds.forEach(function(id) {
+    const sheet = spreadsheet.getSheetByName(id);
+    if (sheet) {
+      spreadsheet.deleteSheet(sheet);
+      removed++;
+    }
+  });
+
+  const metadataSheet = getOrCreateSheet(METADATA_SHEET_NAME);
+  const data = metadataSheet.getDataRange().getValues();
+
+  if (data.length > 1) {
+    const headers = data[0];
+    const survivors = data.slice(1).filter(function(row) { return !doomed[row[0]]; });
+
+    // Rewrite the metadata block in one operation.
+    metadataSheet.getRange(2, 1, data.length - 1, headers.length).clearContent();
+    if (survivors.length > 0) {
+      metadataSheet.getRange(2, 1, survivors.length, headers.length).setValues(survivors);
+    }
+  }
+
+  return removed;
+}
+
 function cleanOldSnapshots() {
   const ui = SpreadsheetApp.getUi();
-  const result = ui.alert('Clean Old Snapshots', 
-    'This will delete snapshots older than 30 days. Continue?', 
+  const cleanupDays = getSettings().autoCleanupDays;
+  const result = ui.alert('Clean Old Snapshots',
+    `This will delete snapshots older than ${cleanupDays} days. Continue?`,
     ui.ButtonSet.YES_NO);
-  
+
   if (result === ui.Button.YES) {
     try {
       const snapshots = getSnapshots();
@@ -632,13 +1194,13 @@ function cleanOldSnapshots() {
         ui.alert('Error', 'Failed to get snapshots list', ui.ButtonSet.OK);
         return;
       }
-      
-      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+      const cutoffDate = new Date(Date.now() - cleanupDays * 24 * 60 * 60 * 1000);
       let deletedCount = 0;
-      
+
       snapshots.snapshots.forEach(snapshot => {
         const createdDate = new Date(snapshot.createddate);
-        if (createdDate < thirtyDaysAgo) {
+        if (createdDate < cutoffDate) {
           deleteSnapshot(snapshot.snapshotid);
           deletedCount++;
         }
@@ -807,4 +1369,80 @@ function getOrCreateSheet(sheetName) {
 
 function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+/**
+ * The auto-snapshot schedule as it was actually saved.
+ *
+ * scheduleAutoSnapshot has been writing SS_AUTO_SNAPSHOT_CONFIG since the
+ * beginning, and nothing ever read it back. The schedule panel filled itself in
+ * with hardcoded defaults instead, so a user set a weekly Friday schedule,
+ * reopened the panel, and was told it was off and daily. The schedule was
+ * running correctly the whole time; only the screen was lying about it.
+ */
+function getAutoSnapshotSchedule() {
+  var fallback = {
+    enabled: false, frequency: 'daily', hour: 9,
+    weekday: 'MONDAY', monthDay: 1, maxSnapshots: 10, tags: 'auto-generated'
+  };
+
+  try {
+    var raw = PropertiesService.getDocumentProperties().getProperty('SS_AUTO_SNAPSHOT_CONFIG');
+    if (!raw) return fallback;
+
+    var saved = JSON.parse(raw);
+
+    // A stored schedule is only meaningful while its trigger still exists: a
+    // trigger can be removed from the Apps Script dashboard behind our back.
+    var live = ScriptApp.getProjectTriggers().some(function (t) {
+      return t.getHandlerFunction() === 'autoSnapshotTrigger';
+    });
+
+    return {
+      enabled: !!saved.enabled && live,
+      frequency: saved.frequency || fallback.frequency,
+      hour: saved.hour === undefined ? fallback.hour : saved.hour,
+      weekday: saved.weekday || fallback.weekday,
+      monthDay: saved.monthDay || fallback.monthDay,
+      maxSnapshots: saved.maxSnapshots || fallback.maxSnapshots,
+      tags: saved.tags || fallback.tags,
+      triggerMissing: !!saved.enabled && !live
+    };
+
+  } catch (error) {
+    console.error('Could not read the auto-snapshot schedule:', error);
+    return fallback;
+  }
+}
+
+/**
+ * Brings a snapshot's sheet to the front.
+ *
+ * The sidebar used to answer "view" with an alert reciting the row and column
+ * counts, which the list already showed. Every snapshot is stored in a real
+ * sheet, so viewing one should put the user in front of it.
+ */
+function openSnapshotSheet(snapshotId) {
+  try {
+    var metadata = findSnapshotMetadata_(snapshotId);
+    if (!metadata) {
+      return { success: false, message: 'That snapshot is no longer stored.' };
+    }
+
+    var sheetName = metadata.sheetname || metadata.snapshotsheetname || metadata.storagesheet;
+    var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = sheetName ? spreadsheet.getSheetByName(sheetName) : null;
+
+    if (!sheet) {
+      return {
+        success: false,
+        message: 'The sheet holding that snapshot could not be found. It may have been renamed or deleted.'
+      };
+    }
+
+    SpreadsheetApp.setActiveSheet(sheet);
+    return { success: true, sheetName: sheet.getName(), message: 'Opened "' + sheet.getName() + '".' };
+
+  } catch (error) {
+    return { success: false, message: error.message || error.toString() };
+  }
 }

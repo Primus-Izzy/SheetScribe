@@ -14,6 +14,9 @@ This Google Sheets add-on provides a simple yet powerful way to capture snapshot
     *   **Added rows:** Highlighted in green.
     *   **Removed rows:** Highlighted in red.
     *   **Changed cells:** Highlighted in yellow.
+*   **Changed-Cells Diff:** "List Only Changed Cells" produces a compact report with one row per cell that actually differs — cell reference, row, column, before and after — colour-coded by whether the cell was added, removed or modified. Values and colours are each written in a single batched operation.
+*   **Restore to a Point in Time:** Restore any snapshot back into the sheet and range it came from. Before anything is overwritten you must answer YES to a confirmation naming the target sheet, the range and the row and column counts, and a safety snapshot of the current contents is taken first so the restore itself can be undone.
+*   **Retention Policy:** Keep at most N snapshots and/or delete anything older than N days, optionally including snapshots you took by hand. The policy can be previewed (it lists exactly what would go), applied on demand behind a YES/NO confirmation, and runs automatically after each scheduled snapshot.
 *   **Export Diff:** Export the visual diff report as a PDF or a separate Google Sheet.
 
 ## 3. Technical Stack

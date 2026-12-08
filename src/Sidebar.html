@@ -275,7 +275,7 @@
     }
 
     .item-badge {
-      font-size: 9px;
+      font-size: 11px;
       padding: 2px 6px;
       border-radius: 10px;
       font-weight: 500;
@@ -304,7 +304,7 @@
     }
 
     .item-actions button {
-      font-size: 10px;
+      font-size: 11px;
       padding: 4px 8px;
     }
 
@@ -473,7 +473,7 @@
       
       .tab {
         flex-basis: 33%;
-        font-size: 10px;
+        font-size: 11px;
         padding: 6px 2px;
       }
       
@@ -583,7 +583,11 @@
             </div>
             <div class="checkbox-item">
               <input type="checkbox" id="show-only-changes">
-              <label for="show-only-changes">Show Only Changes</label>
+              <label for="show-only-changes">Show Only Changed Rows</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" id="changed-cells-only">
+              <label for="changed-cells-only">List Only Changed Cells</label>
             </div>
           </div>
         </div>
@@ -692,6 +696,42 @@
       </div>
 
       <div class="card">
+        <h4>Retention Policy</h4>
+        <p style="font-size: 12px; color: #5f6368; margin-bottom: 12px;">
+          Prune old snapshots automatically. The policy runs after every scheduled snapshot, and you can run it on demand below.
+        </p>
+
+        <div class="checkbox-item">
+          <input type="checkbox" id="retention-enabled">
+          <label for="retention-enabled">Enable Retention Policy</label>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="retention-max">Keep at most (snapshots)</label>
+            <input type="number" id="retention-max" min="0" max="500" value="20">
+          </div>
+          <div class="form-group">
+            <label for="retention-age">Delete older than (days)</label>
+            <input type="number" id="retention-age" min="0" max="3650" value="90">
+          </div>
+        </div>
+        <p style="font-size: 11px; color: #5f6368; margin-bottom: 8px;">Set either field to 0 to switch that rule off.</p>
+
+        <div class="checkbox-item">
+          <input type="checkbox" id="retention-manual">
+          <label for="retention-manual">Also prune snapshots you took by hand</label>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="saveRetentionPolicy()">Save Policy</button>
+          <button class="btn btn-secondary" onclick="previewRetentionPolicy()">Preview</button>
+          <button class="btn btn-warning" onclick="runRetentionPolicy()">Apply Now</button>
+        </div>
+        <p style="font-size: 11px; color: #5f6368; margin-top: 8px;" id="retention-result"></p>
+      </div>
+
+      <div class="card">
         <h4>Cleanup Options</h4>
         <p style="font-size: 12px; color: #5f6368; margin-bottom: 12px;">
           Manage your snapshots to keep your spreadsheet organized.
@@ -710,6 +750,11 @@
     let snapshots = [];
     let selectedSnapshots = [];
     let lastComparisonResult = null;
+
+    function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+    // Encode a value for safe use inside an inline onclick='fn(decodeURIComponent("..."))' argument
+    function jsArg(v) { return encodeURIComponent(String(v == null ? '' : v)).replace(/'/g, '%27'); }
 
     function switchTab(tabName) {
       document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
@@ -746,8 +791,8 @@
       }
 
       const infoHtml = `
-        <strong>Current Selection:</strong> ${result.sheetName}!${result.range} 
-        (${result.numRows} row${result.numRows !== 1 ? 's' : ''}, ${result.numCols} column${result.numCols !== 1 ? 's' : ''})
+        <strong>Current Selection:</strong> ${escapeHtml(result.sheetName)}!${escapeHtml(result.range)}
+        (${escapeHtml(result.numRows)} row${result.numRows !== 1 ? 's' : ''}, ${escapeHtml(result.numCols)} column${result.numCols !== 1 ? 's' : ''})
       `;
       
       document.getElementById('selection-info').innerHTML = infoHtml;
@@ -865,20 +910,21 @@
         snapshotsHtml += `
           <div class="snapshot-item ${isAuto ? 'auto-generated' : ''}">
             <div class="item-header">
-              <div class="item-name">${snapshot.name}</div>
+              <div class="item-name">${escapeHtml(snapshot.name)}</div>
               <div class="item-badge ${isAuto ? 'badge-auto' : 'badge-manual'}">
                 ${isAuto ? 'AUTO' : 'MANUAL'}
               </div>
             </div>
             <div class="item-details">
-              Source: ${snapshot.sourcesheet}!${snapshot.sourcerange}<br>
-              Created: ${createdDate}<br>
-              Size: ${snapshot.rowcount} rows × ${snapshot.columncount} cols
-              ${snapshot.tags ? `<br>Tags: ${snapshot.tags}` : ''}
+              Source: ${escapeHtml(snapshot.sourcesheet)}!${escapeHtml(snapshot.sourcerange)}<br>
+              Created: ${escapeHtml(createdDate)}<br>
+              Size: ${escapeHtml(snapshot.rowcount)} rows × ${escapeHtml(snapshot.columncount)} cols
+              ${snapshot.tags ? `<br>Tags: ${escapeHtml(snapshot.tags)}` : ''}
             </div>
             <div class="item-actions">
-              <button class="btn btn-secondary" onclick="viewSnapshot('${snapshot.snapshotid}')">View</button>
-              <button class="btn btn-danger" onclick="deleteSnapshot('${snapshot.snapshotid}')">Delete</button>
+              <button class="btn btn-secondary" onclick="viewSnapshot(decodeURIComponent('${jsArg(snapshot.snapshotid)}'))">View</button>
+              <button class="btn btn-success" onclick="restoreSnapshot(decodeURIComponent('${jsArg(snapshot.snapshotid)}'))">Restore</button>
+              <button class="btn btn-danger" onclick="deleteSnapshot(decodeURIComponent('${jsArg(snapshot.snapshotid)}'))">Delete</button>
             </div>
           </div>
         `;
@@ -906,12 +952,38 @@
         .deleteSnapshot(snapshotId);
     }
 
-    function viewSnapshot(snapshotId) {
-      // This would show the snapshot sheet - for now just show info
+    function restoreSnapshot(snapshotId) {
       const snapshot = snapshots.find(s => s.snapshotid === snapshotId);
-      if (snapshot) {
-        showAlert(`Snapshot "${snapshot.name}" contains ${snapshot.rowcount} rows and ${snapshot.columncount} columns.`, 'info');
-      }
+      if (!snapshot) return;
+
+      showAlert('Restoring… confirm the prompt in the spreadsheet window.', 'info');
+
+      google.script.run
+        .withSuccessHandler(result => {
+          if (result.success) {
+            showAlert(result.message, 'success');
+            loadSnapshots();
+          } else if (result.cancelled) {
+            showAlert(result.message, 'info');
+          } else {
+            showAlert(result.message, 'error');
+          }
+        })
+        .withFailureHandler(handleError)
+        .restoreSnapshot(snapshotId, {});
+    }
+
+    function viewSnapshot(snapshotId) {
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (!result || result.success === false) {
+            showAlert(String((result && result.message) || 'That snapshot could not be opened.'), 'error');
+            return;
+          }
+          showAlert(result.message, 'success');
+        })
+        .withFailureHandler(handleError)
+        .openSnapshotSheet(snapshotId);
     }
 
     function loadSnapshotsForComparison() {
@@ -935,17 +1007,17 @@
         const createdDate = new Date(snapshot.createddate).toLocaleString();
         
         snapshotsHtml += `
-          <div class="snapshot-item ${isSelected ? 'selected' : ''}" onclick="selectSnapshotForComparison('${snapshot.snapshotid}')">
+          <div class="snapshot-item ${isSelected ? 'selected' : ''}" onclick="selectSnapshotForComparison(decodeURIComponent('${jsArg(snapshot.snapshotid)}'))">
             <div class="item-header">
-              <div class="item-name">${snapshot.name}</div>
+              <div class="item-name">${escapeHtml(snapshot.name)}</div>
               <div class="item-badge ${snapshot.autogenerated ? 'badge-auto' : 'badge-manual'}">
                 ${isSelected ? '✓' : (snapshot.autogenerated ? 'AUTO' : 'MANUAL')}
               </div>
             </div>
             <div class="item-details">
-              Source: ${snapshot.sourcesheet}<br>
-              Created: ${createdDate}<br>
-              Size: ${snapshot.rowcount} rows × ${snapshot.columncount} cols
+              Source: ${escapeHtml(snapshot.sourcesheet)}<br>
+              Created: ${escapeHtml(createdDate)}<br>
+              Size: ${escapeHtml(snapshot.rowcount)} rows × ${escapeHtml(snapshot.columncount)} cols
             </div>
           </div>
         `;
@@ -986,7 +1058,8 @@
       const comparisonOptions = {
         caseSensitive: document.getElementById('case-sensitive').checked,
         ignoreWhitespace: document.getElementById('ignore-whitespace').checked,
-        showOnlyChanges: document.getElementById('show-only-changes').checked
+        showOnlyChanges: document.getElementById('show-only-changes').checked,
+        changedCellsOnly: document.getElementById('changed-cells-only').checked
       };
 
       const btn = document.getElementById('compare-btn');
@@ -1018,25 +1091,32 @@
       const snapshot1 = snapshots.find(s => s.snapshotid === selectedSnapshots[0]);
       const snapshot2 = snapshots.find(s => s.snapshotid === selectedSnapshots[1]);
       
+      // A changed-cells comparison reports per cell; the full diff reports per row.
+      const cellMode = result.summary && result.summary.changedCells !== undefined;
+      const unit = cellMode ? 'Cells' : 'Rows';
+      const added = cellMode ? result.summary.addedCells : result.summary.addedRows;
+      const removed = cellMode ? result.summary.removedCells : result.summary.removedRows;
+      const modified = cellMode ? result.summary.modifiedCells : result.summary.modifiedRows;
+
       const resultHtml = `
         <div class="comparison-summary">
-          <strong>Comparison: ${snapshot1?.name || 'Snapshot 1'} vs ${snapshot2?.name || 'Snapshot 2'}</strong>
+          <strong>Comparison: ${escapeHtml(snapshot1?.name || 'Snapshot 1')} vs ${escapeHtml(snapshot2?.name || 'Snapshot 2')}</strong>
           <div class="comparison-stats">
             <div class="stat">
-              <div class="stat-value stat-added">${result.summary.addedRows}</div>
-              <div>Added Rows</div>
+              <div class="stat-value stat-added">${escapeHtml(added)}</div>
+              <div>Added ${escapeHtml(unit)}</div>
             </div>
             <div class="stat">
-              <div class="stat-value stat-removed">${result.summary.removedRows}</div>
-              <div>Removed Rows</div>
+              <div class="stat-value stat-removed">${escapeHtml(removed)}</div>
+              <div>Removed ${escapeHtml(unit)}</div>
             </div>
             <div class="stat">
-              <div class="stat-value stat-modified">${result.summary.modifiedRows}</div>
-              <div>Modified Rows</div>
+              <div class="stat-value stat-modified">${escapeHtml(modified)}</div>
+              <div>Modified ${escapeHtml(unit)}</div>
             </div>
           </div>
         </div>
-        <p><strong>Diff Sheet:</strong> ${result.diffSheetName}</p>
+        <p><strong>Diff Sheet:</strong> ${escapeHtml(result.diffSheetName)}</p>
         <p style="font-size: 11px; color: #5f6368;">
           The comparison has been generated in a new sheet. You can export it using the buttons below.
         </p>
@@ -1079,20 +1159,28 @@
       google.script.run
         .withSuccessHandler(displayScheduleSettings)
         .withFailureHandler(handleError)
-        .getSettings();
+        .getAutoSnapshotSchedule();
     }
 
-    function displayScheduleSettings(settings) {
-      // For now, just set defaults - in a full implementation, 
-      // you'd load actual schedule settings
-      document.getElementById('enable-schedule').checked = false;
-      document.getElementById('schedule-frequency').value = 'daily';
-      document.getElementById('schedule-hour').value = '9';
-      document.getElementById('schedule-weekday').value = 'MONDAY';
-      document.getElementById('schedule-monthday').value = '1';
-      document.getElementById('schedule-max').value = '10';
-      document.getElementById('schedule-tags').value = 'auto-generated';
-      
+    function displayScheduleSettings(schedule) {
+      // Show the schedule that was actually saved. This used to ignore its own
+      // argument and fill in hardcoded defaults, so the panel contradicted the
+      // schedule that was really running.
+      const s = schedule || {};
+      document.getElementById('enable-schedule').checked = !!s.enabled;
+      document.getElementById('schedule-frequency').value = s.frequency || 'daily';
+      document.getElementById('schedule-hour').value = String(s.hour === undefined ? 9 : s.hour);
+      document.getElementById('schedule-weekday').value = s.weekday || 'MONDAY';
+      document.getElementById('schedule-monthday').value = String(s.monthDay || 1);
+      document.getElementById('schedule-max').value = String(s.maxSnapshots || 10);
+      document.getElementById('schedule-tags').value = s.tags || 'auto-generated';
+
+      // A saved schedule whose trigger has been removed elsewhere would
+      // otherwise look active while doing nothing.
+      if (s.triggerMissing) {
+        showAlert('This schedule was saved but its trigger no longer exists, so nothing is running. Save it again to recreate it.', 'error');
+      }
+
       toggleScheduleOptions();
     }
 
@@ -1212,10 +1300,82 @@
     }
 
     // Initialize the interface when page loads
+    // --- Retention policy ---
+
+    function readRetentionPolicy() {
+      return {
+        enabled: document.getElementById('retention-enabled').checked,
+        maxSnapshots: parseInt(document.getElementById('retention-max').value, 10) || 0,
+        maxAgeDays: parseInt(document.getElementById('retention-age').value, 10) || 0,
+        includeManual: document.getElementById('retention-manual').checked
+      };
+    }
+
+    function loadRetentionPolicy() {
+      google.script.run
+        .withSuccessHandler(function(policy) {
+          if (!policy) return;
+          document.getElementById('retention-enabled').checked = policy.enabled === true;
+          document.getElementById('retention-max').value = policy.maxSnapshots || 0;
+          document.getElementById('retention-age').value = policy.maxAgeDays || 0;
+          document.getElementById('retention-manual').checked = policy.includeManual === true;
+        })
+        .withFailureHandler(handleError)
+        .getRetentionPolicy();
+    }
+
+    function saveRetentionPolicy() {
+      google.script.run
+        .withSuccessHandler(function(result) {
+          document.getElementById('retention-result').textContent = result.message;
+          showAlert(result.message, result.success ? 'success' : 'error');
+        })
+        .withFailureHandler(handleError)
+        .saveRetentionPolicy(readRetentionPolicy());
+    }
+
+    function previewRetentionPolicy() {
+      const output = document.getElementById('retention-result');
+      output.textContent = 'Checking...';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (!result.success) {
+            output.textContent = result.message;
+            return;
+          }
+          if (result.doomed.length === 0) {
+            output.textContent = 'Nothing would be pruned: all ' + result.considered + ' snapshot(s) are within the policy.';
+            return;
+          }
+          const names = result.doomed.slice(0, 5).map(function(s) { return s.name; }).join(', ');
+          const extra = result.doomed.length > 5 ? ' and ' + (result.doomed.length - 5) + ' more' : '';
+          output.textContent = result.doomed.length + ' snapshot(s) would be deleted (' + names + extra +
+            '), ' + result.kept + ' kept.';
+        })
+        .withFailureHandler(handleError)
+        .previewRetentionPolicy(readRetentionPolicy());
+    }
+
+    function runRetentionPolicy() {
+      const output = document.getElementById('retention-result');
+      output.textContent = 'Applying… confirm the prompt in the spreadsheet window.';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          output.textContent = result.message;
+          showAlert(result.message, result.success ? 'success' : 'info');
+          loadSnapshots();
+        })
+        .withFailureHandler(handleError)
+        .applyRetentionPolicy({ confirm: true });
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
       loadSelectionInfo();
       loadAvailableSheets();
       loadSnapshots();
+      loadRetentionPolicy();
     });
   </script>
 </body>
