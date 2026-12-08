@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SheetScribe - Snapshot & Diff Tool</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      color: #333;
+      background-color: #f8f9fa;
+    }
+
+    .container {
+      padding: 16px;
+      max-width: 100%;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #4285f4 0%, #0f9d58 100%);
+      color: white;
+      padding: 16px;
+      margin: -16px -16px 20px -16px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(66, 133, 244, 0.3);
+    }
+
+    .header h1 {
+      font-size: 18px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .tabs {
+      display: flex;
+      background-color: #e8f0fe;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      padding: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 8px 4px;
+      text-align: center;
+      background: none;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 500;
+      color: #5f6368;
+      transition: all 0.2s ease;
+      min-width: 60px;
+    }
+
+    .tab.active {
+      background-color: #4285f4;
+      color: white;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .tab:hover:not(.active) {
+      background-color: #f1f3f4;
+      color: #4285f4;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .form-row .form-group {
+      flex: 1;
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 500;
+      color: #3c4043;
+      font-size: 12px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #dadce0;
+      border-radius: 6px;
+      font-size: 13px;
+      background-color: white;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #4285f4;
+      box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.1);
+    }
+
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      min-height: 36px;
+    }
+
+    .btn-primary {
+      background-color: #4285f4;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background-color: #3367d6;
+      box-shadow: 0 2px 8px rgba(66, 133, 244, 0.3);
+    }
+
+    .btn-secondary {
+      background-color: #f1f3f4;
+      color: #3c4043;
+    }
+
+    .btn-secondary:hover {
+      background-color: #e8eaed;
+    }
+
+    .btn-success {
+      background-color: #0f9d58;
+      color: white;
+    }
+
+    .btn-success:hover {
+      background-color: #0d8043;
+    }
+
+    .btn-warning {
+      background-color: #ff6d01;
+      color: white;
+    }
+
+    .btn-warning:hover {
+      background-color: #ea6100;
+    }
+
+    .btn-danger {
+      background-color: #d93025;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background-color: #b52d20;
+    }
+
+    .btn:disabled {
+      background-color: #f1f3f4;
+      color: #9aa0a6;
+      cursor: not-allowed;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .btn-group .btn {
+      flex: 1;
+    }
+
+    .card {
+      background-color: white;
+      padding: 16px;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      margin-bottom: 16px;
+    }
+
+    .card h4 {
+      margin-bottom: 12px;
+      color: #4285f4;
+      font-size: 14px;
+    }
+
+    .snapshot-item {
+      background-color: white;
+      padding: 12px;
+      border-radius: 6px;
+      margin: 8px 0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      border-left: 3px solid #4285f4;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .snapshot-item:hover {
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      transform: translateY(-1px);
+    }
+
+    .snapshot-item.selected {
+      border-left-color: #0f9d58;
+      background-color: #e8f5e8;
+    }
+
+    .snapshot-item.auto-generated {
+      border-left-color: #ff6d01;
+    }
+
+    .item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .item-name {
+      font-weight: 600;
+      color: #3c4043;
+      font-size: 13px;
+    }
+
+    .item-badge {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-weight: 500;
+    }
+
+    .badge-manual {
+      background-color: #e8f0fe;
+      color: #4285f4;
+    }
+
+    .badge-auto {
+      background-color: #fef7e0;
+      color: #ff6d01;
+    }
+
+    .item-details {
+      font-size: 11px;
+      color: #5f6368;
+      margin: 4px 0;
+    }
+
+    .item-actions {
+      margin-top: 8px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .item-actions button {
+      font-size: 10px;
+      padding: 4px 8px;
+    }
+
+    .selection-info {
+      background-color: #e8f0fe;
+      padding: 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      color: #4285f4;
+      margin-bottom: 12px;
+    }
+
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 8px 0;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .checkbox-item input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+
+    .checkbox-item label {
+      font-size: 11px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .comparison-summary {
+      background-color: #f8f9fa;
+      padding: 12px;
+      border-radius: 6px;
+      margin: 8px 0;
+      border-left: 4px solid #0f9d58;
+    }
+
+    .comparison-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .stat {
+      text-align: center;
+      font-size: 11px;
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .stat-added {
+      color: #0f9d58;
+    }
+
+    .stat-removed {
+      color: #d93025;
+    }
+
+    .stat-modified {
+      color: #ff6d01;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #5f6368;
+    }
+
+    .loading::after {
+      content: "";
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #f3f3f3;
+      border-top: 2px solid #4285f4;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-left: 10px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .alert {
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-size: 12px;
+    }
+
+    .alert-success {
+      background-color: #e8f5e8;
+      color: #137333;
+      border: 1px solid #c4e7c4;
+    }
+
+    .alert-error {
+      background-color: #fce8e6;
+      color: #d93025;
+      border: 1px solid #f8bbb6;
+    }
+
+    .alert-info {
+      background-color: #e8f0fe;
+      color: #4285f4;
+      border: 1px solid #aecbfa;
+    }
+
+    .alert-warning {
+      background-color: #fef7e0;
+      color: #ff6d01;
+      border: 1px solid #fbdaaa;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #5f6368;
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+
+    .empty-state-text {
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .empty-state-subtext {
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+    .schedule-options {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      background-color: #f8f9fa;
+      border-radius: 6px;
+    }
+
+    .schedule-options.active {
+      display: block;
+    }
+
+    @media (max-width: 420px) {
+      .tabs {
+        flex-wrap: wrap;
+      }
+      
+      .tab {
+        flex-basis: 33%;
+        font-size: 10px;
+        padding: 6px 2px;
+      }
+      
+      .form-row {
+        flex-direction: column;
+      }
+      
+      .comparison-stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📸 SheetScribe</h1>
+      <p>Snapshot & Version Comparison</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('snapshot')">Snapshots</button>
+      <button class="tab" onclick="switchTab('compare')">Compare</button>
+      <button class="tab" onclick="switchTab('schedule')">Schedule</button>
+    </div>
+
+    <!-- Snapshots Tab -->
+    <div id="snapshot-tab" class="tab-content active">
+      <div id="selection-info" class="selection-info">
+        <div class="loading">Loading selection info...</div>
+      </div>
+
+      <div class="card">
+        <h4>Take Snapshot</h4>
+        
+        <div class="form-group">
+          <label for="snapshot-name">Snapshot Name *</label>
+          <input type="text" id="snapshot-name" required placeholder="End of Q1 2024">
+        </div>
+
+        <div class="form-group">
+          <label for="snapshot-description">Description</label>
+          <textarea id="snapshot-description" placeholder="Brief description of this snapshot..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="snapshot-sheet">Source Sheet</label>
+            <select id="snapshot-sheet">
+              <option value="">Current Sheet</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="snapshot-range">Range (optional)</label>
+            <input type="text" id="snapshot-range" placeholder="A1:Z100 or leave empty">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="snapshot-tags">Tags</label>
+          <input type="text" id="snapshot-tags" placeholder="quarterly, financial, final">
+        </div>
+
+        <div class="checkbox-group">
+          <div class="checkbox-item">
+            <input type="checkbox" id="include-formatting" checked>
+            <label for="include-formatting">Include Formatting</label>
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="takeSnapshot()">Take Snapshot</button>
+          <button class="btn btn-secondary" onclick="loadSnapshots()">Refresh List</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Recent Snapshots</h4>
+        <div id="snapshots-list">
+          <div class="loading">Loading snapshots...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compare Tab -->
+    <div id="compare-tab" class="tab-content">
+      <div class="card">
+        <h4>Select Snapshots to Compare</h4>
+        
+        <div class="form-group">
+          <label>Select two snapshots to compare:</label>
+          <div id="comparison-snapshots">
+            <div class="loading">Loading snapshots for comparison...</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Comparison Options</label>
+          <div class="checkbox-group">
+            <div class="checkbox-item">
+              <input type="checkbox" id="case-sensitive" checked>
+              <label for="case-sensitive">Case Sensitive</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" id="ignore-whitespace">
+              <label for="ignore-whitespace">Ignore Whitespace</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" id="show-only-changes">
+              <label for="show-only-changes">Show Only Changes</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="compareSnapshots()" disabled id="compare-btn">Compare</button>
+          <button class="btn btn-secondary" onclick="clearComparison()">Clear Selection</button>
+        </div>
+      </div>
+
+      <div id="comparison-result" class="card" style="display: none;">
+        <h4>Comparison Results</h4>
+        <div id="comparison-content">
+          <!-- Comparison results will be displayed here -->
+        </div>
+        
+        <div class="btn-group">
+          <button class="btn btn-success" onclick="exportComparison('sheet')">Export as Sheet</button>
+          <button class="btn btn-warning" onclick="exportComparison('pdf')">Export as PDF</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Schedule Tab -->
+    <div id="schedule-tab" class="tab-content">
+      <div class="card">
+        <h4>Auto-Snapshot Schedule</h4>
+        
+        <div class="checkbox-item">
+          <input type="checkbox" id="enable-schedule">
+          <label for="enable-schedule">Enable Automatic Snapshots</label>
+        </div>
+
+        <div id="schedule-options" class="schedule-options">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="schedule-frequency">Frequency</label>
+              <select id="schedule-frequency">
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="schedule-hour">Hour (24h)</label>
+              <select id="schedule-hour">
+                <option value="0">00:00</option>
+                <option value="6">06:00</option>
+                <option value="9" selected>09:00</option>
+                <option value="12">12:00</option>
+                <option value="18">18:00</option>
+                <option value="21">21:00</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row" id="weekly-options" style="display: none;">
+            <div class="form-group">
+              <label for="schedule-weekday">Day of Week</label>
+              <select id="schedule-weekday">
+                <option value="MONDAY">Monday</option>
+                <option value="TUESDAY">Tuesday</option>
+                <option value="WEDNESDAY">Wednesday</option>
+                <option value="THURSDAY">Thursday</option>
+                <option value="FRIDAY">Friday</option>
+                <option value="SATURDAY">Saturday</option>
+                <option value="SUNDAY">Sunday</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row" id="monthly-options" style="display: none;">
+            <div class="form-group">
+              <label for="schedule-monthday">Day of Month</label>
+              <select id="schedule-monthday">
+                <option value="1">1st</option>
+                <option value="15">15th</option>
+                <option value="-1">Last day</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="schedule-sheet">Source Sheet</label>
+              <select id="schedule-sheet">
+                <option value="">Current Active Sheet</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="schedule-max">Max Auto Snapshots</label>
+              <input type="number" id="schedule-max" min="1" max="50" value="10">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="schedule-tags">Auto Tags</label>
+            <input type="text" id="schedule-tags" value="auto-generated" placeholder="auto-generated, scheduled">
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="saveSchedule()">Save Schedule</button>
+          <button class="btn btn-secondary" onclick="loadScheduleSettings()">Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Cleanup Options</h4>
+        <p style="font-size: 12px; color: #5f6368; margin-bottom: 12px;">
+          Manage your snapshots to keep your spreadsheet organized.
+        </p>
+        
+        <div class="btn-group">
+          <button class="btn btn-warning" onclick="cleanOldSnapshots()">Clean Old Snapshots</button>
+          <button class="btn btn-danger" onclick="deleteAllAutoSnapshots()">Delete All Auto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let availableSheets = [];
+    let snapshots = [];
+    let selectedSnapshots = [];
+    let lastComparisonResult = null;
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+      
+      document.querySelector(`[onclick="switchTab('${tabName}')"]`).classList.add('active');
+      document.getElementById(`${tabName}-tab`).classList.add('active');
+      
+      if (tabName === 'snapshot') {
+        loadSelectionInfo();
+        loadAvailableSheets();
+        loadSnapshots();
+      } else if (tabName === 'compare') {
+        loadSnapshotsForComparison();
+      } else if (tabName === 'schedule') {
+        loadAvailableSheets();
+        loadScheduleSettings();
+      }
+    }
+
+    function loadSelectionInfo() {
+      document.getElementById('selection-info').innerHTML = '<div class="loading">Loading selection info...</div>';
+      
+      google.script.run
+        .withSuccessHandler(displaySelectionInfo)
+        .withFailureHandler(handleError)
+        .getCurrentSelection();
+    }
+
+    function displaySelectionInfo(result) {
+      if (!result.success) {
+        document.getElementById('selection-info').innerHTML = '<span style="color: #d93025;">Unable to load selection info</span>';
+        return;
+      }
+
+      const infoHtml = `
+        <strong>Current Selection:</strong> ${result.sheetName}!${result.range} 
+        (${result.numRows} row${result.numRows !== 1 ? 's' : ''}, ${result.numCols} column${result.numCols !== 1 ? 's' : ''})
+      `;
+      
+      document.getElementById('selection-info').innerHTML = infoHtml;
+
+      // Pre-fill the range field
+      document.getElementById('snapshot-range').placeholder = result.range;
+    }
+
+    function loadAvailableSheets() {
+      google.script.run
+        .withSuccessHandler(displayAvailableSheets)
+        .withFailureHandler(handleError)
+        .getAvailableSheets();
+    }
+
+    function displayAvailableSheets(result) {
+      if (!result.success) return;
+
+      availableSheets = result.sheets;
+      
+      const snapshotSheetSelect = document.getElementById('snapshot-sheet');
+      const scheduleSheetSelect = document.getElementById('schedule-sheet');
+      
+      [snapshotSheetSelect, scheduleSheetSelect].forEach(select => {
+        if (select) {
+          const currentValue = select.value;
+          select.innerHTML = '<option value="">Current Active Sheet</option>';
+          
+          result.sheets.forEach(sheetName => {
+            const option = document.createElement('option');
+            option.value = sheetName;
+            option.textContent = sheetName;
+            select.appendChild(option);
+          });
+          
+          select.value = currentValue;
+        }
+      });
+    }
+
+    function takeSnapshot() {
+      const snapshotData = {
+        name: document.getElementById('snapshot-name').value,
+        description: document.getElementById('snapshot-description').value,
+        sourceSheet: document.getElementById('snapshot-sheet').value,
+        range: document.getElementById('snapshot-range').value,
+        tags: document.getElementById('snapshot-tags').value,
+        includeFormatting: document.getElementById('include-formatting').checked
+      };
+
+      if (!snapshotData.name.trim()) {
+        showAlert('Please enter a snapshot name.', 'error');
+        return;
+      }
+
+      const btn = event.target;
+      btn.disabled = true;
+      btn.textContent = 'Taking Snapshot...';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            showAlert(result.message, 'success');
+            document.getElementById('snapshot-name').value = '';
+            document.getElementById('snapshot-description').value = '';
+            document.getElementById('snapshot-tags').value = '';
+            loadSnapshots();
+          } else {
+            showAlert(result.message, 'error');
+          }
+          btn.disabled = false;
+          btn.textContent = 'Take Snapshot';
+        })
+        .withFailureHandler(function(error) {
+          handleError(error);
+          btn.disabled = false;
+          btn.textContent = 'Take Snapshot';
+        })
+        .takeSnapshot(snapshotData);
+    }
+
+    function loadSnapshots() {
+      document.getElementById('snapshots-list').innerHTML = '<div class="loading">Loading snapshots...</div>';
+      
+      google.script.run
+        .withSuccessHandler(displaySnapshots)
+        .withFailureHandler(handleError)
+        .getSnapshots();
+    }
+
+    function displaySnapshots(result) {
+      if (!result.success) {
+        document.getElementById('snapshots-list').innerHTML = '<div class="empty-state-text">Failed to load snapshots</div>';
+        return;
+      }
+
+      snapshots = result.snapshots;
+
+      if (snapshots.length === 0) {
+        document.getElementById('snapshots-list').innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">📸</div>
+            <div class="empty-state-text">No snapshots available</div>
+            <div class="empty-state-subtext">Take your first snapshot to get started</div>
+          </div>
+        `;
+        return;
+      }
+
+      let snapshotsHtml = '';
+      snapshots.forEach(snapshot => {
+        const isAuto = snapshot.autogenerated;
+        const createdDate = new Date(snapshot.createddate).toLocaleString();
+        
+        snapshotsHtml += `
+          <div class="snapshot-item ${isAuto ? 'auto-generated' : ''}">
+            <div class="item-header">
+              <div class="item-name">${snapshot.name}</div>
+              <div class="item-badge ${isAuto ? 'badge-auto' : 'badge-manual'}">
+                ${isAuto ? 'AUTO' : 'MANUAL'}
+              </div>
+            </div>
+            <div class="item-details">
+              Source: ${snapshot.sourcesheet}!${snapshot.sourcerange}<br>
+              Created: ${createdDate}<br>
+              Size: ${snapshot.rowcount} rows × ${snapshot.columncount} cols
+              ${snapshot.tags ? `<br>Tags: ${snapshot.tags}` : ''}
+            </div>
+            <div class="item-actions">
+              <button class="btn btn-secondary" onclick="viewSnapshot('${snapshot.snapshotid}')">View</button>
+              <button class="btn btn-danger" onclick="deleteSnapshot('${snapshot.snapshotid}')">Delete</button>
+            </div>
+          </div>
+        `;
+      });
+
+      document.getElementById('snapshots-list').innerHTML = snapshotsHtml;
+    }
+
+    function deleteSnapshot(snapshotId) {
+      const snapshot = snapshots.find(s => s.snapshotid === snapshotId);
+      if (!snapshot || !confirm(`Are you sure you want to delete snapshot "${snapshot.name}"?`)) {
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(result => {
+          if (result.success) {
+            showAlert(result.message, 'success');
+            loadSnapshots();
+          } else {
+            showAlert(result.message, 'error');
+          }
+        })
+        .withFailureHandler(handleError)
+        .deleteSnapshot(snapshotId);
+    }
+
+    function viewSnapshot(snapshotId) {
+      // This would show the snapshot sheet - for now just show info
+      const snapshot = snapshots.find(s => s.snapshotid === snapshotId);
+      if (snapshot) {
+        showAlert(`Snapshot "${snapshot.name}" contains ${snapshot.rowcount} rows and ${snapshot.columncount} columns.`, 'info');
+      }
+    }
+
+    function loadSnapshotsForComparison() {
+      document.getElementById('comparison-snapshots').innerHTML = '<div class="loading">Loading snapshots for comparison...</div>';
+      
+      google.script.run
+        .withSuccessHandler(displaySnapshotsForComparison)
+        .withFailureHandler(handleError)
+        .getSnapshots();
+    }
+
+    function displaySnapshotsForComparison(result) {
+      if (!result.success || result.snapshots.length === 0) {
+        document.getElementById('comparison-snapshots').innerHTML = '<div class="empty-state-text">No snapshots available for comparison</div>';
+        return;
+      }
+
+      let snapshotsHtml = '';
+      result.snapshots.forEach(snapshot => {
+        const isSelected = selectedSnapshots.includes(snapshot.snapshotid);
+        const createdDate = new Date(snapshot.createddate).toLocaleString();
+        
+        snapshotsHtml += `
+          <div class="snapshot-item ${isSelected ? 'selected' : ''}" onclick="selectSnapshotForComparison('${snapshot.snapshotid}')">
+            <div class="item-header">
+              <div class="item-name">${snapshot.name}</div>
+              <div class="item-badge ${snapshot.autogenerated ? 'badge-auto' : 'badge-manual'}">
+                ${isSelected ? '✓' : (snapshot.autogenerated ? 'AUTO' : 'MANUAL')}
+              </div>
+            </div>
+            <div class="item-details">
+              Source: ${snapshot.sourcesheet}<br>
+              Created: ${createdDate}<br>
+              Size: ${snapshot.rowcount} rows × ${snapshot.columncount} cols
+            </div>
+          </div>
+        `;
+      });
+
+      document.getElementById('comparison-snapshots').innerHTML = snapshotsHtml;
+      
+      // Update compare button state
+      const compareBtn = document.getElementById('compare-btn');
+      compareBtn.disabled = selectedSnapshots.length !== 2;
+    }
+
+    function selectSnapshotForComparison(snapshotId) {
+      if (selectedSnapshots.includes(snapshotId)) {
+        selectedSnapshots = selectedSnapshots.filter(id => id !== snapshotId);
+      } else {
+        selectedSnapshots.push(snapshotId);
+        if (selectedSnapshots.length > 2) {
+          selectedSnapshots = selectedSnapshots.slice(-2);
+        }
+      }
+      
+      displaySnapshotsForComparison({ success: true, snapshots: snapshots });
+    }
+
+    function clearComparison() {
+      selectedSnapshots = [];
+      document.getElementById('comparison-result').style.display = 'none';
+      displaySnapshotsForComparison({ success: true, snapshots: snapshots });
+    }
+
+    function compareSnapshots() {
+      if (selectedSnapshots.length !== 2) {
+        showAlert('Please select exactly two snapshots to compare.', 'error');
+        return;
+      }
+
+      const comparisonOptions = {
+        caseSensitive: document.getElementById('case-sensitive').checked,
+        ignoreWhitespace: document.getElementById('ignore-whitespace').checked,
+        showOnlyChanges: document.getElementById('show-only-changes').checked
+      };
+
+      const btn = document.getElementById('compare-btn');
+      btn.disabled = true;
+      btn.textContent = 'Comparing...';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            displayComparisonResults(result);
+            showAlert(result.message, 'success');
+          } else {
+            showAlert(result.message, 'error');
+          }
+          btn.disabled = false;
+          btn.textContent = 'Compare';
+        })
+        .withFailureHandler(function(error) {
+          handleError(error);
+          btn.disabled = false;
+          btn.textContent = 'Compare';
+        })
+        .compareSnapshots(selectedSnapshots[0], selectedSnapshots[1], comparisonOptions);
+    }
+
+    function displayComparisonResults(result) {
+      lastComparisonResult = result;
+      
+      const snapshot1 = snapshots.find(s => s.snapshotid === selectedSnapshots[0]);
+      const snapshot2 = snapshots.find(s => s.snapshotid === selectedSnapshots[1]);
+      
+      const resultHtml = `
+        <div class="comparison-summary">
+          <strong>Comparison: ${snapshot1?.name || 'Snapshot 1'} vs ${snapshot2?.name || 'Snapshot 2'}</strong>
+          <div class="comparison-stats">
+            <div class="stat">
+              <div class="stat-value stat-added">${result.summary.addedRows}</div>
+              <div>Added Rows</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value stat-removed">${result.summary.removedRows}</div>
+              <div>Removed Rows</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value stat-modified">${result.summary.modifiedRows}</div>
+              <div>Modified Rows</div>
+            </div>
+          </div>
+        </div>
+        <p><strong>Diff Sheet:</strong> ${result.diffSheetName}</p>
+        <p style="font-size: 11px; color: #5f6368;">
+          The comparison has been generated in a new sheet. You can export it using the buttons below.
+        </p>
+      `;
+
+      document.getElementById('comparison-content').innerHTML = resultHtml;
+      document.getElementById('comparison-result').style.display = 'block';
+    }
+
+    function exportComparison(format) {
+      if (!lastComparisonResult) {
+        showAlert('No comparison result to export.', 'error');
+        return;
+      }
+
+      const btn = event.target;
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = `Exporting...`;
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            showAlert(result.message, 'success');
+          } else {
+            showAlert(result.message, 'error');
+          }
+          btn.disabled = false;
+          btn.textContent = originalText;
+        })
+        .withFailureHandler(function(error) {
+          handleError(error);
+          btn.disabled = false;
+          btn.textContent = originalText;
+        })
+        .exportDiff(lastComparisonResult.diffSheetName, { format: format });
+    }
+
+    function loadScheduleSettings() {
+      google.script.run
+        .withSuccessHandler(displayScheduleSettings)
+        .withFailureHandler(handleError)
+        .getSettings();
+    }
+
+    function displayScheduleSettings(settings) {
+      // For now, just set defaults - in a full implementation, 
+      // you'd load actual schedule settings
+      document.getElementById('enable-schedule').checked = false;
+      document.getElementById('schedule-frequency').value = 'daily';
+      document.getElementById('schedule-hour').value = '9';
+      document.getElementById('schedule-weekday').value = 'MONDAY';
+      document.getElementById('schedule-monthday').value = '1';
+      document.getElementById('schedule-max').value = '10';
+      document.getElementById('schedule-tags').value = 'auto-generated';
+      
+      toggleScheduleOptions();
+    }
+
+    function toggleScheduleOptions() {
+      const enabled = document.getElementById('enable-schedule').checked;
+      const optionsDiv = document.getElementById('schedule-options');
+      
+      if (enabled) {
+        optionsDiv.classList.add('active');
+      } else {
+        optionsDiv.classList.remove('active');
+      }
+      
+      updateFrequencyOptions();
+    }
+
+    function updateFrequencyOptions() {
+      const frequency = document.getElementById('schedule-frequency').value;
+      
+      document.getElementById('weekly-options').style.display = frequency === 'weekly' ? 'flex' : 'none';
+      document.getElementById('monthly-options').style.display = frequency === 'monthly' ? 'flex' : 'none';
+    }
+
+    function saveSchedule() {
+      const scheduleData = {
+        enabled: document.getElementById('enable-schedule').checked,
+        frequency: document.getElementById('schedule-frequency').value,
+        hour: parseInt(document.getElementById('schedule-hour').value),
+        weekday: document.getElementById('schedule-weekday').value,
+        monthDay: parseInt(document.getElementById('schedule-monthday').value),
+        sourceSheet: document.getElementById('schedule-sheet').value,
+        maxSnapshots: parseInt(document.getElementById('schedule-max').value),
+        tags: document.getElementById('schedule-tags').value,
+        includeFormatting: true
+      };
+
+      const btn = event.target;
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            showAlert(result.message, 'success');
+          } else {
+            showAlert(result.message, 'error');
+          }
+          btn.disabled = false;
+          btn.textContent = 'Save Schedule';
+        })
+        .withFailureHandler(function(error) {
+          handleError(error);
+          btn.disabled = false;
+          btn.textContent = 'Save Schedule';
+        })
+        .scheduleAutoSnapshot(scheduleData);
+    }
+
+    function cleanOldSnapshots() {
+      if (!confirm('This will delete snapshots older than 30 days. Continue?')) {
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(function() {
+          showAlert('Old snapshots cleaned successfully!', 'success');
+          loadSnapshots();
+        })
+        .withFailureHandler(handleError)
+        .cleanOldSnapshots();
+    }
+
+    function deleteAllAutoSnapshots() {
+      if (!confirm('This will delete ALL automatically generated snapshots. Continue?')) {
+        return;
+      }
+
+      const autoSnapshots = snapshots.filter(s => s.autogenerated);
+      let deletedCount = 0;
+
+      autoSnapshots.forEach(snapshot => {
+        google.script.run
+          .withSuccessHandler(() => {
+            deletedCount++;
+            if (deletedCount === autoSnapshots.length) {
+              showAlert(`Deleted ${deletedCount} auto-generated snapshots.`, 'success');
+              loadSnapshots();
+            }
+          })
+          .deleteSnapshot(snapshot.snapshotid);
+      });
+    }
+
+    // Event listeners
+    document.getElementById('enable-schedule').addEventListener('change', toggleScheduleOptions);
+    document.getElementById('schedule-frequency').addEventListener('change', updateFrequencyOptions);
+
+    // Utility functions
+    function showAlert(message, type) {
+      const alertDiv = document.createElement('div');
+      alertDiv.className = `alert alert-${type}`;
+      alertDiv.textContent = message;
+      
+      const container = document.querySelector('.container');
+      container.insertBefore(alertDiv, container.firstChild.nextSibling);
+      
+      setTimeout(() => {
+        if (alertDiv.parentNode) {
+          alertDiv.parentNode.removeChild(alertDiv);
+        }
+      }, 5000);
+    }
+
+    function handleError(error) {
+      console.error('Error:', error);
+      showAlert('An error occurred: ' + error.toString(), 'error');
+    }
+
+    // Initialize the interface when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+      loadSelectionInfo();
+      loadAvailableSheets();
+      loadSnapshots();
+    });
+  </script>
+</body>
+</html>
